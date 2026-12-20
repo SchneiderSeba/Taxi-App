@@ -7,27 +7,28 @@ import { ensureCustomerProfile, hasDriverProfile } from '../customer/customer-pr
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [accountType, setAccountType] = useState<'driver' | 'customer' | null>(null);
+  const [account, setAccount] = useState<{ id: string; type: 'driver' | 'customer' | null } | null>(null);
   const [sessionLoading, setSessionLoading] = useState(true);
-  const [accountLoading, setAccountLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
+    let receivedAuthEvent = false;
 
     void getCurrentSession()
       .then((session) => {
-        if (active) setUser(session?.user ?? null);
+        if (active && !receivedAuthEvent) setUser(session?.user ?? null);
       })
       .catch((sessionError: unknown) => {
-        if (active) setError(serviceErrorMessage(sessionError instanceof Error ? sessionError : null));
+        if (active && !receivedAuthEvent) setError(serviceErrorMessage(sessionError instanceof Error ? sessionError : null));
       })
       .finally(() => {
-        if (active) setSessionLoading(false);
+        if (active && !receivedAuthEvent) setSessionLoading(false);
       });
 
     const subscription = subscribeToAuthChanges((_event, session) => {
       if (!active) return;
+      receivedAuthEvent = true;
       setUser(session?.user ?? null);
       setSessionLoading(false);
     });
@@ -40,13 +41,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!user) {
-      setAccountType(null);
-      setAccountLoading(false);
+      setAccount(null);
       return;
     }
 
     let active = true;
-    setAccountLoading(true);
     void hasDriverProfile(user.id)
       .then(async (isDriver) => {
         if (isDriver) return 'driver' as const;
@@ -58,15 +57,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       .then((type) => {
         if (active) {
-          setAccountType(type);
+          setAccount({ id: user.id, type });
           setError(null);
         }
       })
       .catch((profileError: unknown) => {
-        if (active) setError(serviceErrorMessage(profileError instanceof Error ? profileError : null));
-      })
-      .finally(() => {
-        if (active) setAccountLoading(false);
+        if (active) {
+          setAccount({ id: user.id, type: null });
+          setError(serviceErrorMessage(profileError instanceof Error ? profileError : null));
+        }
       });
 
     return () => { active = false; };
@@ -75,10 +74,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     await signOut();
     setUser(null);
-    setAccountType(null);
+    setAccount(null);
   }, []);
 
-  const isInitializing = sessionLoading || Boolean(user && accountLoading);
+  const accountType = user && account?.id === user.id ? account.type : null;
+  const isInitializing = sessionLoading || Boolean(user && account?.id !== user.id);
 
   const value = useMemo(() => ({
     accountType,

@@ -12,12 +12,12 @@
 ## Estado actual confirmado
 
 - [x] La aplicación compila y el chequeo de TypeScript pasa.
-- [x] ESLint no informa errores; quedan 3 advertencias.
+- [x] ESLint no informa errores.
 - [x] El cliente público puede listar conductores y crear solicitudes mediante RPC.
 - [x] Los conductores disponen de autenticación, perfil, viajes, gastos y reportes básicos.
 - [x] Existen Edge Functions para crear preferencias y recibir webhooks de Mercado Pago.
-- [ ] No existe una suite automatizada de pruebas ni un comando `test`.
-- [ ] El bundle principal pesa aproximadamente 519 kB minificado y Vite advierte que supera 500 kB.
+- [x] Suite automatizada: `npm test`, `npm run test:db` y `npm run test:browser`.
+- [x] La entrada principal se mantiene por debajo de 500 kB minificados.
 - [ ] `npm audit --omit=dev` informa 3 vulnerabilidades altas: `react-router-dom`, `react-router` y `ws`.
 - [x] Producción tiene la RPC `get_payment_result(text)` con permisos explícitos.
 - [x] RLS está activo en todas las tablas públicas, incluidas `UsersProfile` y `usersettings`.
@@ -394,3 +394,11 @@ Antes de crear más pantallas, conviene estabilizar estas entidades:
 - [Supabase — Database Linter](https://supabase.com/docs/guides/database/database-linter): explicación y remediación de los avisos detectados por Advisors.
 - La auditoría de Supabase del proyecto fue consultada directamente el 7 de octubre de 2026 después de aplicar la migración de conciliación.
 - El estado de dependencias se obtuvo con `npm outdated` y `npm audit --omit=dev` el 3 de octubre de 2026.
+
+## Validaciones de staging (revisión MVP, punto 4)
+
+- [x] CI de lint, tipos, build y pruebas con datos sintéticos.
+- [x] Pruebas SQL desde cero, incluyendo RLS, alta administrativa y pagos verificados.
+- [x] Prueba de navegador de reserva y cancelación con API simulada.
+- [ ] Probar alta administrativa con login real en Supabase de staging.
+- [ ] Validar reserva → servicio → pago → webhook con la cuenta de prueba de Mercado Pago.

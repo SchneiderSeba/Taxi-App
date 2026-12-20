@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useBackgroundMotion } from './useBackgroundMotion';
 import { Renderer, Program, Mesh, Color, Triangle } from 'ogl';
 
 const VERT = `#version 300 es
@@ -115,8 +116,10 @@ interface AuroraProps {
   speed?: number;
 }
 
-export default function Aurora(props: AuroraProps) {
-  const { colorStops = ['#5227FF', '#7cff67', '#5227FF'], amplitude = 1.0, blend = 0.5 } = props;
+const defaultColors = ['#5227FF', '#7cff67', '#5227FF'];
+
+function Aurora(props: AuroraProps) {
+  const { colorStops = defaultColors, amplitude = 1.0, blend = 0.5 } = props;
   const propsRef = useRef<AuroraProps>(props);
   propsRef.current = props;
 
@@ -126,11 +129,10 @@ export default function Aurora(props: AuroraProps) {
     const ctn = ctnDom.current;
     if (!ctn) return;
 
-    const renderer = new Renderer({
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: true
-    });
+    let renderer: Renderer;
+    try { renderer = new Renderer({ alpha: true, premultipliedAlpha: true, antialias: true }); }
+    catch { return; }
+    if (!renderer.gl) return;
     const gl = renderer.gl;
     gl.clearColor(0, 0, 0, 0);
     gl.enable(gl.BLEND);
@@ -187,13 +189,19 @@ export default function Aurora(props: AuroraProps) {
         renderer.render({ scene: mesh });
       }
     };
-    animateId = requestAnimationFrame(update);
+    const manageVisibility = () => {
+      cancelAnimationFrame(animateId);
+      if (!document.hidden) animateId = requestAnimationFrame(update);
+    };
+    document.addEventListener('visibilitychange', manageVisibility);
+    manageVisibility();
 
     resize();
 
     return () => {
       cancelAnimationFrame(animateId);
       window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', manageVisibility);
       if (ctn && gl.canvas.parentNode === ctn) {
         ctn.removeChild(gl.canvas);
       }
@@ -201,5 +209,12 @@ export default function Aurora(props: AuroraProps) {
     };
   }, [amplitude, blend, colorStops]);
 
-  return <div ref={ctnDom} className="w-full h-full" />;
+  return <div ref={ctnDom} aria-hidden="true" className="h-full w-full" />;
+}
+
+
+export default function BackGround(props: AuroraProps) {
+  return <div aria-hidden="true" className="h-full w-full bg-gradient-to-br from-emerald-50 to-teal-100 dark:from-slate-950 dark:to-emerald-950">
+    {useBackgroundMotion() && <Aurora {...props} />}
+  </div>;
 }

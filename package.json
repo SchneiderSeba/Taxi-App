@@ -10,7 +10,10 @@
     "start": "vite preview --host 0.0.0.0 --port $PORT",
     "lint": "eslint .",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json"
+    "typecheck": "tsc --noEmit -p tsconfig.app.json",
+    "test": "node --test tests/*.test.ts",
+    "test:db": "node scripts/test-db.mjs",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "@googlemaps/js-api-loader": "^2.0.2",
@@ -23,7 +26,9 @@
     "react-router-dom": "^7.9.6"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "@eslint/js": "^9.9.1",
+    "@playwright/test": "1.66.1",
     "@types/react": "^18.3.5",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",

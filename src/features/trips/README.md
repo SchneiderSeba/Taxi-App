@@ -12,3 +12,10 @@ La cuenta de pasajero se comprueba por sesión del servidor. Como invitado podé
 - Los «completados» anteriores quedan como histórico sin verificar, con el dato original intacto. Los horarios históricos conservan su texto, sin inventar fecha.
 - El panel carga activos y un historial de 25 por página, en orden por fecha e ID. Los eventos autorizados de `taxi_trip_activity` actualizan un viaje a la vez; una ráfaga o reconexión usa una lectura acotada. La consulta del conductor sólo pide los campos operativos; el evento no lleva datos de ruta, contacto ni tarifa.
 - Para persistir la expiración y su evento, programá `select public.expire_taxi_requests();` una vez por minuto desde Supabase Cron (rol de servidor). La lectura y las transiciones respetan el vencimiento aun sin el job. El job procesa hasta 200 por ejecución.
+
+## Presentación de estados e importes
+
+Las acciones mostradas en móvil corresponden al siguiente estado (Aceptar, En camino,
+Llegué, Iniciar o Finalizar). La transición autorizada siempre se valida en el
+servidor, no a partir de la etiqueta. Tarjetas e historial usan el mismo
+formato de moneda; una cotización histórica sin moneda no se etiqueta como ARS.

@@ -1,3 +1,4 @@
+import { ModalDialog } from '../shared/ui/ModalDialog';
 import { X } from 'lucide-react';
 import { useState } from 'react';
 import type { NewDriverTrip } from '../features/trips/trip.service';
@@ -34,11 +35,11 @@ export default function AddTripModal({ onClose, onAdd }: AddTripModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-md w-full">
+    <ModalDialog titleId="driver-trip-title" onClose={onClose} className="w-full max-w-md rounded-2xl bg-white shadow-2xl dark:bg-gray-900">
         <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Agregar Viaje</h2>
+          <h2 id="driver-trip-title" className="text-2xl font-bold text-gray-900 dark:text-white">Agregar Viaje</h2>
           <button
+            type="button" aria-label="Cerrar formulario"
             onClick={onClose}
             className="p-2 text-gray-400 dark:text-gray-300 hover:text-gray-600 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-all duration-200"
           >
@@ -54,6 +55,7 @@ export default function AddTripModal({ onClose, onAdd }: AddTripModalProps) {
             <input
               type="text"
               id="name"
+              data-initial-focus
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all duration-200 outline-none"
@@ -98,7 +100,7 @@ export default function AddTripModal({ onClose, onAdd }: AddTripModalProps) {
           </div>
 
           <div className="flex flex-wrap gap-3 pt-4">
-            {error && <p className="basis-full text-sm font-medium text-red-600">{error}</p>}
+            {error && <p role="alert" className="basis-full text-sm font-medium text-red-600">{error}</p>}
             <button
               type="button"
               onClick={onClose}
@@ -115,7 +117,6 @@ export default function AddTripModal({ onClose, onAdd }: AddTripModalProps) {
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </ModalDialog>
   );
 }

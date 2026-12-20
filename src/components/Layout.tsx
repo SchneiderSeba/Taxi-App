@@ -1,6 +1,7 @@
 
 import { Home, User, LogOut, Moon, Sun } from 'lucide-react';
 import { ReactNode, useEffect, useState } from 'react';
+import { BackgroundMotionButton } from './UI/BackgroundMotionButton';
 import BackGround from './UI/BackGround';
 
 const DRIVER_BACKGROUND_COLORS = ['#059669', '#14b8a6', '#047857'];
@@ -69,7 +70,7 @@ export default function Layout({ children, currentView, onNavigate, onLogout, us
 
             <nav className="flex items-center gap-1 sm:gap-2">
               <button
-                onClick={() => onNavigate('trips')}
+                onClick={() => onNavigate('trips')} aria-label="Mis viajes" aria-current={currentView === 'trips' ? 'page' : undefined}
                 className={`flex min-h-[40px] items-center gap-1 rounded-xl px-2 py-2 text-sm font-semibold transition-all duration-200 sm:gap-2 sm:px-4 ${
                   currentView === 'trips'
                     ? 'bg-slate-950 text-white shadow-md shadow-slate-900/15 dark:bg-white dark:text-slate-950'
@@ -81,7 +82,7 @@ export default function Layout({ children, currentView, onNavigate, onLogout, us
               </button>
 
               <button
-                onClick={() => onNavigate('profile')}
+                onClick={() => onNavigate('profile')} aria-label="Perfil" aria-current={currentView === 'profile' ? 'page' : undefined}
                 className={`flex min-h-[40px] items-center gap-1 rounded-xl px-2 py-2 text-sm font-semibold transition-all duration-200 sm:gap-2 sm:px-4 ${
                   currentView === 'profile'
                     ? 'bg-slate-950 text-white shadow-md shadow-slate-900/15 dark:bg-white dark:text-slate-950'
@@ -103,6 +104,7 @@ export default function Layout({ children, currentView, onNavigate, onLogout, us
                 >
                   {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                 </button>
+                <BackgroundMotionButton />
                 <button
                   onClick={onLogout}
                   className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-slate-600 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-slate-300 dark:hover:bg-red-950/50 dark:hover:text-red-300"

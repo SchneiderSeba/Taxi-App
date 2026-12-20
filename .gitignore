@@ -21,3 +21,7 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# Local browser test artifacts
+playwright-report/
+test-results/

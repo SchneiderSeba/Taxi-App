@@ -43,10 +43,10 @@ No habilitar pagos reales hasta pasar un recorrido sandbox completo. Si se imple
 
 ## 4. Legibilidad, duplicación y responsabilidades
 
-1. **Cliente:** mantener la estructura por funcionalidades ya introducida. Separar de [CustomerView](src/components/CustomerView.tsx) la sesión invitada, la consulta de conductores y el estado de la reserva; distinguir identidad, formulario y presentación. Cancelar o ignorar respuestas obsoletas al cambiar de sesión. **NewTripForm sigue importado**: no retirarlo por aparecer marcado en el TODO.
-2. **Viajes y finanzas:** un contrato de estados, moneda e importes compartido entre panel, tarjeta y reportes, sin que las etiquetas de UI determinen reglas. Mover cálculo de totales a funciones comprobables; sumar cobros confirmados por moneda, no aceptaciones. [Panel](src/components/ProfileDashboard.tsx), [reporte](src/components/EarningsReport.tsx), [tipos](src/types/index.ts).
-3. **Interfaz:** preservar la estética actual. Unificar carga, error y reintento; priorizar en móvil el siguiente paso («Aceptar», «En camino», «Llegué») y una línea de tiempo para el pasajero. Junto al mapa, mostrar estado y hora de actualización en texto. Revisar foco, Escape y lectura de estados; hacer opcional el fondo animado que actualmente usa `requestAnimationFrame` ([fondo](src/components/UI/BackGround.tsx#L176-L204)).
-4. **Pruebas y documentación:** CI con instalación reproducible, lint, tipos, build y migraciones desde cero; después contratos SQL/RLS y E2E de reserva a cobro sandbox. El [package.json](package.json) no tiene script de tests y el árbol revisado no contiene workflow de CI. Actualizar [README](README.md) y [TODO](TODO.md) al cambiar comportamiento, y documentar alta de conductores: [AuthProvider](src/features/auth/AuthProvider.tsx#L48-L57) reconoce perfiles existentes, mientras la migración final no permite al usuario autenticado insertarse como conductor. Validar el alta administrativa en staging, sin abrir el registro de conductores para resolverlo.
+1. ✅ **Cliente:** separamos identidad, catálogo, reserva y formulario. El estado se aísla por sesión y conserva [NewTripForm](src/components/NewTripForm.tsx).
+2. ✅ **Viajes y finanzas:** contrato compartido de estados e importes, totales comprobables por moneda verificada y gastos manuales por separado.
+3. ✅ **Interfaz:** estados de carga, error y reintento; próxima acción visible en móvil, línea de tiempo para el pasajero, estado y hora junto al mapa, foco y Escape, y fondo animado opcional.
+4. ✅ **Pruebas y documentación:** CI, migraciones desde cero, pruebas de permisos/contratos SQL y navegador con API simulada. [Alta administrativa](src/features/auth/README.md) documentada. **Pendiente en staging:** alta con Auth real y flujo completo de cobro sandbox siguiendo la [lista de verificación](supabase/tests/STAGING.md).
 
 ## 5. Entidades, relaciones y campos
 

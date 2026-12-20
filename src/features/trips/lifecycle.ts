@@ -25,4 +25,19 @@ export function operationDay(value: Date = new Date()) {
   const values = new Intl.DateTimeFormat('en-CA', { timeZone: operationZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(value);
   return ['year', 'month', 'day'].map(key => values.find(part => part.type === key)?.value).join('-');
 }
-export const formatArs = (value: number) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', currencyDisplay: 'code' }).format(value);
+
+export const passengerMilestones = ['requested', 'accepted', 'en_route', 'arrived', 'in_progress', 'completed'] as const;
+const driverProgression: Partial<Record<TripStatus, { next: TripStatus; action: string }>> = {
+  requested: { next: 'accepted', action: 'Aceptar' },
+  accepted: { next: 'en_route', action: 'En camino' },
+  en_route: { next: 'arrived', action: 'Llegué' },
+  arrived: { next: 'in_progress', action: 'Iniciar viaje' },
+  in_progress: { next: 'completed', action: 'Finalizar viaje' },
+};
+
+export function driverNextAction(status: TripStatus) {
+  return driverProgression[status];
+}
+export function passengerCanCancel(status: TripStatus) {
+  return status === 'requested' || status === 'accepted';
+}
