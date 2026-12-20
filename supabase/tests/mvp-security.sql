@@ -1,4 +1,4 @@
--- Run only against an isolated test database with all migrations applied.
+-- Historical checkpoint test: isolated DB migrated through 20261220025139 only. See mvp-lifecycle.sql for the current schema.
 begin;
 insert into auth.users(id,email) values
  ('a1000000-0000-4000-8000-000000000001','mvp-driver@example.test'),

@@ -1,218 +1,52 @@
-import { type FC, type ElementType, useState } from 'react';
-import { MapPin, DollarSign, CheckCircle, Clock, XCircle, ArrowRightToLine } from 'lucide-react';
-import { Trip } from '../types';
+import { useState } from 'react';
+import type { Trip, TripStatus } from '../types';
+import { formatArs, formatTripTime, statusLabel } from '../features/trips/lifecycle';
 
-interface TripCardProps {
-  trip: Trip;
-  onUpdateStatus: (id: number, done: Trip['done'], price?: number) => Promise<void>;
-}
-
-const TripCard: FC<TripCardProps> = ({ trip, onUpdateStatus }) => {
-  const [showPriceModal, setShowPriceModal] = useState(false);
-  const [priceInput, setPriceInput] = useState(trip.price?.toString() || '');
-  const [updating, setUpdating] = useState(false);
-  const [updateError, setUpdateError] = useState<string | null>(null);
-
-  const statusConfig: Record<Trip['done'], {
-    icon: ElementType;
-    color: string;
-    bg: string;
-    border: string;
-    label: string;
-  }> = {
-    pending: {
-      icon: Clock,
-      color: 'text-blue-600 dark:text-blue-300',
-      bg: 'bg-blue-50 dark:bg-blue-900/40',
-      border: 'border-blue-200 dark:border-blue-700',
-      label: 'Pendiente'
-    },
-    completed: {
-      icon: CheckCircle,
-      color: 'text-emerald-600 dark:text-emerald-300',
-      bg: 'bg-emerald-50 dark:bg-emerald-900/40',
-      border: 'border-emerald-200 dark:border-emerald-700',
-      label: 'Aprobado'
-    },
-    cancelled: {
-      icon: XCircle,
-      color: 'text-red-600 dark:text-red-300',
-      bg: 'bg-red-50 dark:bg-red-900/40',
-      border: 'border-red-200 dark:border-red-700',
-      label: 'Cancelado'
-    }
-  };
-
-  const config = statusConfig[trip.done];
-  const StatusIcon = config.icon;
-
-  const priceLabel = typeof trip.price === 'number'
-    ? `${trip.price_currency ?? "$"} ${trip.price.toFixed(2)}`
-    : 'Sin tarifa registrada';
-
-  const updateStatus = async (id: number, done: Trip['done']) => {
-    setUpdating(true);
-    setUpdateError(null);
-    try {
-      await onUpdateStatus(id, done);
-    } catch {
-      setUpdateError('No pudimos actualizar el viaje. Intenta nuevamente.');
-    } finally {
-      setUpdating(false);
-    }
-  };
-
-  const handleAcceptWithPrice = async () => {
-    const price = Number(priceInput);
-    if (!Number.isFinite(price) || price <= 0) {
-      setUpdateError('Ingresa un precio mayor que cero.');
-      return;
-    }
-
-    setUpdating(true);
-    setUpdateError(null);
-    try {
-      await onUpdateStatus(trip.id, 'completed', price);
-      setShowPriceModal(false);
-    } catch {
-      setUpdateError('No pudimos aprobar el viaje. Intenta nuevamente.');
-    } finally {
-      setUpdating(false);
-    }
-  };
-
-  const handleApproveClick = () => {
-    if (trip.customer_id) {
-      setShowPriceModal(true);
-    } else {
-      updateStatus(trip.id, 'completed');
-    }
-  };
-
-  return (
-    <div className={`rounded-2xl border ${config.border} bg-white/75 p-5 shadow-md shadow-slate-900/5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl dark:bg-slate-900/75`}>
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex-1">
-          <div className="flex items-center gap-3 mb-3">
-            <div className={`w-10 h-10 ${config.bg} rounded-lg flex items-center justify-center`}>
-              <StatusIcon className={`w-5 h-5 ${config.color}`} />
-            </div>
-            <div>
-              <h3 className="font-semibold text-gray-900 dark:text-white text-lg">{trip.name}</h3>
-              <span className={`text-sm font-medium ${config.color}`}>{config.label}</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 text-gray-600 dark:text-gray-300 mb-2">
-            <MapPin className="w-4 h-4" />
-            <span className="text-sm inline-flex items-center gap-2">
-              {trip.address || trip.pickup}
-              {trip.pickup && trip.destination && (
-                <>
-                  <ArrowRightToLine className="w-4 h-4" />
-                  {trip.destination}
-                </>
-              )}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-300 font-semibold">
-            <DollarSign className="w-5 h-5" />
-            <span className="text-lg">{priceLabel}</span>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          {trip.done === 'pending' && (
-            <>
-              <button
-                onClick={handleApproveClick}
-                disabled={updating}
-                className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-emerald-700 dark:bg-emerald-800 dark:hover:bg-emerald-900 transition-all duration-200"
-              >
-                <CheckCircle className="w-4 h-4" />
-                Aprobar solicitud
-              </button>
-              <button
-                onClick={() => updateStatus(trip.id, 'cancelled')}
-                disabled={updating}
-                className="flex items-center gap-2 bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-red-700 dark:bg-red-800 dark:hover:bg-red-900 transition-all duration-200"
-              >
-                <XCircle className="w-4 h-4" />
-                Cancelar solicitud
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Modal para editar precio */}
-      {showPriceModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-          <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-2xl max-w-md w-full p-6">
-            <div className="mb-4">
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                Establecer precio del viaje
-              </h3>
-              <p className="text-sm text-gray-600 dark:text-gray-300">
-                Cliente: <span className="font-semibold">{trip.name}</span>
-              </p>
-              <p className="text-sm text-gray-600 dark:text-gray-300">
-                {trip.address}
-              </p>
-            </div>
-
-            <div className="mb-6">
-              <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">
-                Precio del viaje (ARS)
-              </label>
-              <div className="relative">
-                <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={priceInput}
-                  onChange={(e) => setPriceInput(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none"
-                  placeholder="0.00"
-                  autoFocus
-                />
-              </div>
-              {updateError && <p className="mt-2 text-sm font-medium text-red-600">{updateError}</p>}
-            </div>
-
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowPriceModal(false)}
-                disabled={updating}
-                className="flex-1 px-4 py-3 rounded-xl border border-gray-300 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors disabled:opacity-50"
-              >
-                Cancelar
-              </button>
-              <button
-                onClick={handleAcceptWithPrice}
-                disabled={updating}
-                className="flex-1 px-4 py-3 rounded-xl bg-emerald-600 text-white font-semibold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
-              >
-                {updating ? (
-                  <>
-                    <Clock className="w-4 h-4 animate-spin" />
-                    Guardando...
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle className="w-4 h-4" />
-                    Aprobar viaje
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+const advance: Partial<Record<TripStatus, [TripStatus, string]>> = {
+  requested: ['accepted', 'Aceptar'], accepted: ['en_route', 'Salir hacia el origen'],
+  en_route: ['arrived', 'Marcar llegada'], arrived: ['in_progress', 'Iniciar viaje'],
+  in_progress: ['completed', 'Finalizar viaje'],
 };
 
-export default TripCard;
+export default function TripCard({ trip, onUpdateStatus }: {
+  trip: Trip; onUpdateStatus: (trip: Trip, status: TripStatus, price?: number) => Promise<void>;
+}) {
+  const [quote, setQuote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const next = advance[trip.status];
+  const waitingForSchedule = trip.status === 'accepted' && !!trip.scheduledAt && Date.parse(trip.scheduledAt) > Date.now() + 3_600_000;
+  const needsQuote = trip.status === 'requested' && trip.passengerRequest;
+  async function update(target: TripStatus, price?: number) {
+    setBusy(true); setError('');
+    try { await onUpdateStatus(trip, target, price); }
+    catch (e) { setError(e instanceof Error ? e.message : 'No se pudo actualizar el viaje.'); }
+    finally { setBusy(false); }
+  }
+  return <article className="space-y-2 rounded-xl border border-emerald-900/15 bg-white/65 p-4 text-slate-900 dark:border-white/10 dark:bg-slate-900/65 dark:text-white">
+    <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{trip.name}</h3>
+      <span className="rounded-full bg-emerald-100 px-3 py-1 text-sm font-semibold text-emerald-900">{statusLabel[trip.status]}</span>
+    </div>
+    {trip.pickup && <p>Origen: {trip.pickup}</p>}
+    {(trip.destination || trip.address) && <p>Destino: {trip.destination || trip.address}</p>}
+    {trip.passenger_phone && <p>Teléfono: {trip.passenger_phone}</p>}
+    {trip.created_at && <p className="text-sm">Registrado: {formatTripTime(trip.created_at)}</p>}
+    {trip.statusUpdatedAt && <p className="text-sm">Actualizado: {formatTripTime(trip.statusUpdatedAt)}</p>}
+    {trip.scheduledAt ? <p>Programado: {formatTripTime(trip.scheduledAt, trip.scheduledTimezone)} (Buenos Aires)</p>
+      : trip.preferred_time && <p>Horario histórico (sin verificar): {trip.preferred_time}</p>}
+    {trip.price !== undefined && <p>Tarifa: {trip.price_currency === 'ARS' ? formatArs(trip.price) : `${trip.price} ${trip.price_currency ?? '(moneda no verificada)'}`}</p>}
+    {next && <form className="flex flex-wrap items-end gap-2" onSubmit={event => {
+      event.preventDefault();
+      void update(next[0], needsQuote ? Number(quote) : undefined);
+    }}>
+      {needsQuote && <label className="grid gap-1 text-sm">Tarifa cotizada (ARS)
+        <input required type="number" step="0.01" min="0.01" max="9999999999.99" value={quote} onChange={event => setQuote(event.target.value)} className="rounded-lg border px-2 py-2 text-slate-950" />
+      </label>}
+      <button disabled={busy} className="min-h-11 rounded-lg bg-emerald-700 px-3 font-semibold text-white">{next[1]}</button>
+      {trip.status === 'arrived' && <button type="button" disabled={busy} className="min-h-11 rounded-lg border px-3" onClick={() => void update('no_show')}>Pasajero ausente</button>}
+      {trip.status !== 'in_progress' && <button type="button" disabled={busy} className="min-h-11 rounded-lg border px-3" onClick={() => { if (window.confirm('¿Cancelar este viaje?')) void update('cancelled'); }}>Cancelar</button>}
+    </form>}
+    {waitingForSchedule && <p className="text-sm">Podés salir hacia el origen hasta una hora antes del horario programado.</p>}
+    {error && <p role="alert" className="text-red-700 dark:text-red-300">{error}</p>}
+  </article>;
+}

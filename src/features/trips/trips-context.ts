@@ -7,8 +7,11 @@ export type TripsContextValue = {
   loading: boolean;
   error: string | null;
   refreshTrips: () => Promise<void>;
+  loadHistory: () => Promise<void>;
+  hasMoreHistory: boolean;
+  loadingHistory: boolean;
   addTrip: (trip: NewDriverTrip) => Promise<void>;
-  updateTrip: (id: number, done: TripStatus, price?: number) => Promise<void>;
+  updateTrip: (trip: Trip, status: TripStatus, price?: number) => Promise<void>;
 };
 
 export const TripsContext = createContext<TripsContextValue | null>(null);

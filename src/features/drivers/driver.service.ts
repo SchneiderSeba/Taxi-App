@@ -1,5 +1,6 @@
 import { clientSupaBase } from '../../supabase/client';
 import type { Profile, TripStatus } from '../../types';
+import { parseStatus } from '../trips/lifecycle';
 
 export type CustomerTrip = {
   tripId: number;
@@ -8,6 +9,10 @@ export type CustomerTrip = {
   destination?: string;
   preferredTime?: string;
   createdAt: string;
+  updatedAt?: string;
+  scheduledAt?: string;
+  scheduledTimezone?: string;
+  expiresAt?: string;
   status: TripStatus;
   price?: number;
   currency?: string;
@@ -40,22 +45,25 @@ export async function listAvailableDrivers(): Promise<Profile[]> {
   }));
 }
 
-export async function getLastCustomerTrip(customerId: string): Promise<CustomerTrip | null> {
+export async function getLastCustomerTrip(customerId: string, tripId?: number): Promise<CustomerTrip | null> {
   const { data, error } = await clientSupaBase
-    .rpc('get_customer_last_trip', { p_customer_id: customerId })
+    .rpc('get_customer_last_trip', { p_customer_id: customerId, p_trip_id: tripId })
     .maybeSingle();
   if (error) throw error;
   if (!data) return null;
-  if (!isTripStatus(data.done)) throw new Error(`Estado de viaje no reconocido: ${data.done}`);
 
   return {
     tripId: data.trip_id,
     driverName: data.driver_name || 'Conductor',
     pickup: data.pickup || undefined,
     destination: data.destination || undefined,
-    preferredTime: data.preferred_time || 'N/D',
+    preferredTime: data.preferred_time || undefined,
     createdAt: data.created_at,
-    status: data.done,
+    status: parseStatus(data.status),
+    updatedAt: data.status_updated_at ?? undefined,
+    scheduledAt: data.scheduled_at ?? undefined,
+    scheduledTimezone: data.scheduled_timezone ?? undefined,
+    expiresAt: data.expires_at ?? undefined,
     currency: data.price_currency ?? undefined,
     price: data.price ?? undefined,
     driverAvailable: data.driver_available ?? false,
@@ -72,12 +80,23 @@ export async function requestCustomerTrip(request: CustomerTripRequest) {
     p_passenger_phone: request.phone?.trim() || undefined,
     p_preferred_time: request.preferredTime?.trim() || undefined,
   }).single();
+  if (error?.code === 'PT409') throw new Error('Ya tenés una reserva activa. Revisala antes de enviar otra.');
   if (error?.code === 'PT429') throw new Error('Demasiadas solicitudes. Espera unos minutos.');
-  if (error?.code === '22023') throw new Error('Revisa los datos: el conductor puede no estar disponible.');
+  if (error?.code === '22023') throw new Error('Revisá los datos, el horario permitido y la disponibilidad del conductor.');
   if (error) throw new Error('No pudimos enviar la solicitud. Intenta nuevamente.');
   return data;
 }
 
-function isTripStatus(value: string): value is TripStatus {
-  return value === 'pending' || value === 'completed' || value === 'cancelled';
+export async function cancelCustomerTrip(customerId: string, trip: CustomerTrip, requestId: string) {
+  const { data, error } = await clientSupaBase.rpc('cancel_customer_trip', {
+    p_customer_id: customerId, p_trip_id: trip.tripId, p_expected: trip.status, p_request: requestId,
+  });
+  if (error || !data) throw new Error('No se pudo cancelar. El estado puede haber cambiado; volvé a verificarlo.');
+}
+
+export function subscribeToCustomerTrip(id: number, onChange: () => void, onState: (ready: boolean) => void) {
+  const channel = clientSupaBase.channel(`customer-activity:${id}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'taxi_trip_activity', filter: `trip_id=eq.${id}` }, onChange)
+    .subscribe(status => onState(status === 'SUBSCRIBED'));
+  return () => { void clientSupaBase.removeChannel(channel); };
 }

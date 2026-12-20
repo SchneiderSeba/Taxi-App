@@ -1,6 +1,7 @@
 import { clientSupaBase } from '../../supabase/client';
 import type { TablesInsert } from '../../supabase/database.types';
 import { parseExpenseRow } from '../../shared/lib/domainParsers';
+import { operationDay } from '../trips/lifecycle';
 import type { Expense } from '../../types';
 
 export async function listExpenses(ownerId: string): Promise<Expense[]> {
@@ -21,7 +22,7 @@ export async function createExpense(
     owner_id: ownerId,
     type: expense.type,
     amount: expense.amount,
-    date: new Date().toISOString().split('T')[0],
+    date: operationDay(),
   };
   const { data, error } = await clientSupaBase.from('Expenses').insert(payload).select().single();
   if (error) throw error;

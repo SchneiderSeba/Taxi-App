@@ -125,6 +125,13 @@ export type Database = {
       };
       Trips: {
         Row: {
+          passenger_request: boolean;
+          status: string;
+          status_updated_at: string | null;
+          scheduled_at: string | null;
+          scheduled_timezone: string | null;
+          expires_at: string | null;
+          completed_at: string | null;
           address: string | null;
           created_at: string;
           customer_id: string | null;
@@ -250,12 +257,20 @@ export type Database = {
         Args: { p_trip_id: number };
         Returns: { amount: number; status: string; currency: string; refunded_amount: number }[];
       };
-      transition_driver_trip: {
-        Args: { p_trip_id: number; p_status: string; p_price?: number };
-        Returns: Database['public']['Tables']['Trips']['Row'][];
+      advance_driver_trip: {
+        Args: { p_trip_id: number; p_expected: string; p_next: string; p_request: string; p_price?: number };
+        Returns: boolean;
+      };
+      cancel_customer_trip: {
+        Args: { p_customer_id: string; p_trip_id: number; p_expected: string; p_request: string };
+        Returns: boolean;
+      };
+      taxi_driver_daily_totals: {
+        Args: { p_from: string; p_to: string };
+        Returns: { day: string; served: number; service_value: number; online_gross: number; online_refunded: number }[];
       };
       get_customer_last_trip: {
-        Args: { p_customer_id: string };
+        Args: { p_customer_id: string; p_trip_id?: number };
         Returns: {
           created_at: string;
           destination: string;
@@ -268,6 +283,11 @@ export type Database = {
           price: number;
           price_currency: string | null;
           trip_id: number;
+          status: string;
+          status_updated_at: string | null;
+          scheduled_at: string | null;
+          scheduled_timezone: string | null;
+          expires_at: string | null;
         }[];
       };
       list_available_drivers: {

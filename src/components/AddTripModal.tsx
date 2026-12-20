@@ -1,10 +1,10 @@
 import { X } from 'lucide-react';
 import { useState } from 'react';
-import { Trip } from '../types';
+import type { NewDriverTrip } from '../features/trips/trip.service';
 
 interface AddTripModalProps {
   onClose: () => void;
-  onAdd: (trip: Omit<Trip, 'id' | 'owner_id' | 'created_at'>) => Promise<void>;
+  onAdd: (trip: NewDriverTrip) => Promise<void>;
 }
 
 export default function AddTripModal({ onClose, onAdd }: AddTripModalProps) {
@@ -23,8 +23,7 @@ export default function AddTripModal({ onClose, onAdd }: AddTripModalProps) {
       await onAdd({
         name,
         address,
-        price: parseFloat(price),
-        done: 'pending'
+        price: parseFloat(price)
       });
       onClose();
     } catch {
@@ -80,7 +79,7 @@ export default function AddTripModal({ onClose, onAdd }: AddTripModalProps) {
 
           <div>
             <label htmlFor="price" className="block text-sm font-semibold text-gray-700 mb-2">
-              Precio
+              Tarifa (ARS)
             </label>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-medium">$</span>

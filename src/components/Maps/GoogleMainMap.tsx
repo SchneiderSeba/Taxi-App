@@ -11,55 +11,63 @@ export default function GoogleMainMap({ startAddress, destinationAddress }: Goog
   const [isLoading, setIsLoading] = useState(true);
   const [mapError, setMapError] = useState<string | null>(null);
 
+  const instance = useRef<{
+    service: google.maps.DirectionsService;
+    renderer: google.maps.DirectionsRenderer;
+    map: google.maps.Map;
+    last?: { key: string; result: Promise<google.maps.DirectionsResult> };
+  } | null>(null);
+  const [ready, setReady] = useState(false);
+  const [retry, setRetry] = useState(0);
+
   useEffect(() => {
     let active = true;
-
-    const initMap = async () => {
-      setIsLoading(true);
-      setMapError(null);
-      setLeg(null);
-
-      try {
-        const [{ Map }, { DirectionsService, DirectionsRenderer }] = await Promise.all([
-          loadMapsLibrary(),
-          loadRoutesLibrary(),
-        ]);
-        if (!active || !mapRef.current) return;
-
-        const map = new Map(mapRef.current, {
-          center: { lat: 53.3498, lng: -6.2603 },
-          zoom: 12,
-          mapTypeControl: false,
-          streetViewControl: false,
-        });
-        const directionsRenderer = new DirectionsRenderer({ map });
-        const directionsService = new DirectionsService();
-
-        directionsService.route({
-          origin: startAddress,
-          destination: destinationAddress,
-          travelMode: google.maps.TravelMode.DRIVING,
-        }, (result, status) => {
-          if (!active) return;
-          if (status === google.maps.DirectionsStatus.OK && result) {
-            directionsRenderer.setDirections(result);
-            setLeg(result.routes[0]?.legs[0] ?? null);
-            setIsLoading(false);
-            return;
-          }
-          setMapError('No pudimos calcular esta ruta. Revisa las direcciones e intenta nuevamente.');
-          setIsLoading(false);
-        });
-      } catch {
-        if (!active) return;
-        setMapError('No pudimos cargar Google Maps. Revisa la conexión o el bloqueador del navegador.');
+    void Promise.all([loadMapsLibrary(), loadRoutesLibrary()]).then(([
+      { Map }, { DirectionsService, DirectionsRenderer },
+    ]) => {
+      if (!active || !mapRef.current) return;
+      const map = new Map(mapRef.current, {
+        center: { lat: -34.6037, lng: -58.3816 },
+        zoom: 12, mapTypeControl: false, streetViewControl: false,
+      });
+      instance.current = { map, service: new DirectionsService(), renderer: new DirectionsRenderer({ map }) };
+      setReady(true);
+    }).catch(() => {
+      if (active) {
+        setMapError('No pudimos cargar Google Maps. Revisá la configuración o la conexión.');
         setIsLoading(false);
       }
+    });
+    return () => {
+      active = false;
+      instance.current?.renderer.setMap(null);
+      instance.current = null;
     };
+  }, []);
 
-    if (startAddress && destinationAddress) void initMap();
+  useEffect(() => {
+    const current = instance.current;
+    if (!ready || !current) return;
+    let active = true;
+    const origin = startAddress.trim();
+    const destination = destinationAddress.trim();
+    const key = JSON.stringify([origin, destination]);
+    setLeg(null); setMapError(null); setIsLoading(true);
+    current.renderer.setMap(null);
+    if (current.last?.key !== key) {
+      current.last = { key, result: current.service.route({ origin, destination, travelMode: google.maps.TravelMode.DRIVING }) };
+    }
+    void current.last.result.then(result => {
+      if (!active) return;
+      current.renderer.setDirections(result);
+      current.renderer.setMap(current.map);
+      setLeg(result.routes[0]?.legs[0] ?? null);
+    }).catch(() => {
+      if (current.last?.key === key) current.last = undefined;
+      if (active) setMapError('No pudimos calcular esta ruta. Revisá las direcciones e intentá nuevamente.');
+    }).finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
-  }, [startAddress, destinationAddress]);
+  }, [ready, startAddress, destinationAddress, retry]);
 
   return (
     <div className="overflow-hidden rounded-2xl border border-white/60 bg-white/50 shadow-sm dark:border-white/10 dark:bg-slate-900/60">
@@ -80,6 +88,7 @@ export default function GoogleMainMap({ startAddress, destinationAddress }: Goog
           <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center bg-white/90 p-6 text-center text-slate-700 backdrop-blur-sm dark:bg-slate-950/90 dark:text-slate-200">
             <MapPinOff className="mb-3 h-8 w-8 text-amber-500" />
             <p className="max-w-md text-sm font-semibold">{mapError}</p>
+            {ready && <button className="mt-2 rounded border px-3 py-2" onClick={() => setRetry(value => value + 1)}>Reintentar ruta</button>}
           </div>
         ) : null}
       </div>

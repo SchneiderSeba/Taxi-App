@@ -10,6 +10,7 @@ import { FullPageLoader } from './shared/ui/FullPageLoader';
 import NotFoundPage from './shared/ui/NotFoundPage';
 import { useToast } from './shared/ui/useToast';
 import type { Expense, Trip, TripStatus, UserSettings } from './types';
+import type { NewDriverTrip } from './features/trips/trip.service';
 
 const CustomerView = lazy(() => import('./components/CustomerView'));
 const CustomerLogin = lazy(() => import('./components/CustomerLogin'));
@@ -22,7 +23,7 @@ const TripsView = lazy(() => import('./components/TripsView'));
 function App() {
   const navigate = useNavigate();
   const { accountType, user, isAuthenticated, isInitializing, logout, error: authError } = useAuth();
-  const { trips, loading: tripsLoading, error: tripsError, addTrip, updateTrip } = useTrips();
+  const { trips, loading: tripsLoading, error: tripsError, addTrip, updateTrip, loadHistory, hasMoreHistory, loadingHistory } = useTrips();
   const {
     expenses,
     settings,
@@ -42,7 +43,7 @@ function App() {
     }
   }, [logout, navigate, notify]);
 
-  const handleAddTrip = useCallback(async (trip: Omit<Trip, 'id' | 'owner_id' | 'created_at'>) => {
+  const handleAddTrip = useCallback(async (trip: NewDriverTrip) => {
     try {
       await addTrip(trip);
       notify('Viaje agregado correctamente.', 'success');
@@ -52,9 +53,9 @@ function App() {
     }
   }, [addTrip, notify]);
 
-  const handleUpdateTripStatus = useCallback(async (id: number, done: TripStatus, price?: number) => {
+  const handleUpdateTripStatus = useCallback(async (trip: Trip, status: TripStatus, price?: number) => {
     try {
-      await updateTrip(id, done, price);
+      await updateTrip(trip, status, price);
       notify('Viaje actualizado correctamente.', 'success');
     } catch (error) {
       notify(serviceErrorMessage(error instanceof Error ? error : null, 'No pudimos actualizar el viaje.'), 'error');
@@ -88,10 +89,6 @@ function App() {
   const userName = typeof metadataName === 'string'
     ? metadataName
     : user?.email?.split('@')[0] || 'Usuario';
-  const today = new Date().toISOString().split('T')[0];
-  const dailyExpenses = expenses
-    .filter((expense) => expense.date === today)
-    .reduce((sum, expense) => sum + expense.amount, 0);
   const serviceError = authError || tripsError || financesError;
 
   const driverLayout = (currentView: 'trips' | 'profile', content: ReactNode) => (
@@ -133,7 +130,9 @@ function App() {
               trips={trips}
               onAddTrip={handleAddTrip}
               onUpdateTripStatus={handleUpdateTripStatus}
-              dailyExpenses={dailyExpenses}
+              loadHistory={loadHistory}
+              hasMoreHistory={hasMoreHistory}
+              loadingHistory={loadingHistory}
             />
           ))}
         />

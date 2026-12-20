@@ -1,4 +1,4 @@
-export type TripStatus = 'pending' | 'completed' | 'cancelled';
+export type TripStatus = 'requested' | 'accepted' | 'en_route' | 'arrived' | 'in_progress' | 'completed' | 'cancelled' | 'no_show' | 'expired' | 'legacy_unverified';
 
 export interface Trip {
   id: number;
@@ -7,10 +7,15 @@ export interface Trip {
   address?: string; // Solo para compatibilidad del frontend, no se usa en BD
   price?: number;
   price_currency?: string;
-  done: TripStatus;
+  done: 'pending' | 'completed' | 'cancelled';
+  status: TripStatus;
+  statusUpdatedAt?: string;
+  scheduledAt?: string;
+  scheduledTimezone?: string;
+  expiresAt?: string;
   date?: string;
   created_at?: string;
-  customer_id?: string;
+  passengerRequest?: boolean;
   pickup?: string;
   destination?: string;
   passenger_phone?: string;

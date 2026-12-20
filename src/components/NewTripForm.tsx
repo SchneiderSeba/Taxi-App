@@ -288,15 +288,14 @@ export const NewTripForm: React.FC<NewTripFormProps> = ({
         </div>
         <div>
           <label htmlFor="preferredTime" className="text-xs sm:text-sm font-semibold text-gray-700 dark:text-gray-200">
-            Horario preferido
+            Fecha y hora opcionales (Buenos Aires)
           </label>
           <input
             id="preferredTime"
-            type="text"
+            type="datetime-local"
             value={preferredTime}
             onChange={(event) => handleChange('preferredTime', event.target.value)}
             className="mt-1 w-full px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm sm:text-base min-h-[44px]"
-            placeholder="Ej: Mañana 8:00"
           />
         </div>
       </div>

@@ -326,7 +326,7 @@ export default function ProfileView({ settings, onUpdateSettings, expenses, onAd
             </div>
           )}
 
-          {activeTab === 'earnings' && <EarningsReport trips={trips} expenses={expenses} settings={settings} />}
+          {activeTab === 'earnings' && <EarningsReport expenses={expenses} settings={settings} />}
 
           {activeTab === 'profile' && (
             <div className="space-y-6">

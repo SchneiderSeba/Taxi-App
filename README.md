@@ -577,3 +577,9 @@ Puedes usarlo, modificarlo y distribuirlo libremente.
 [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 
 </div>
+
+### Verificar los puntos 2 y 3 del MVP
+
+En una base **aislada**, aplicá las migraciones y corré `supabase/tests/mvp-lifecycle.sql` con `psql -v ON_ERROR_STOP=1`. La prueba aplica datos sintéticos en una transacción que revierte. `mvp-security.sql` es un test del contrato anterior: ejecutalo en una base migrada sólo hasta `20261220025139`. Para la interfaz: `npm run lint`, `npm run typecheck` y `npm run build`.
+
+Probá en staging con dos sesiones: aceptar y completar un viaje, abrir un segundo viaje del mismo conductor, cancelar como pasajero, cortar la conexión y recuperar el estado, y navegar varias páginas del historial. Comprobá también que el mapa sólo se carga cuando lo abrís y que no recalcula la ruta cuando cambia sólo el estado. Usá credenciales, mapas y pagos de pruebas. En el despliegue, coordiná la migración con el frontend nuevo: las transiciones y la publicación Realtime anteriores no son compatibles. Aplicá y comprobá la migración y el proceso de expiración antes de abrir reservas y checkout.

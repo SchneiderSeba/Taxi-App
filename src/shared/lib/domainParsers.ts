@@ -1,23 +1,26 @@
-import type { Expense, Profile, Trip, TripStatus, UserSettings } from '../../types';
+import type { Expense, Profile, Trip, UserSettings } from '../../types';
 import type { Tables } from '../../supabase/database.types';
 
-const TRIP_STATUSES = new Set<TripStatus>(['pending', 'completed', 'cancelled']);
+import { effectiveStatus, parseStatus } from '../../features/trips/lifecycle';
 
-export function parseTripRow(row: Tables<'Trips'>): Trip {
-  if (!TRIP_STATUSES.has(row.done as TripStatus)) {
-    throw new Error(`Estado de viaje no reconocido: ${row.done}`);
-  }
+type DriverTripRow = Omit<Tables<'Trips'>, 'done_by_customer' | 'completed_at' | 'customer_id'> & { passenger_request?: boolean };
 
+export function parseTripRow(row: DriverTripRow): Trip {
   return {
     id: row.id,
     owner_id: row.owner_id,
     name: row.name,
-    done: row.done as TripStatus,
+    done: row.done as Trip['done'],
+    status: effectiveStatus(parseStatus(row.status), row.expires_at ?? undefined),
+    statusUpdatedAt: row.status_updated_at ?? undefined,
+    scheduledAt: row.scheduled_at ?? undefined,
+    scheduledTimezone: row.scheduled_timezone ?? undefined,
+    expiresAt: row.expires_at ?? undefined,
     address: row.address ?? undefined,
     price: row.price ?? undefined,
     price_currency: row.price_currency ?? undefined,
     created_at: row.created_at,
-    customer_id: row.customer_id ?? undefined,
+    passengerRequest: row.passenger_request ?? false,
     pickup: row.pickup ?? undefined,
     destination: row.destination ?? undefined,
     passenger_phone: row.passenger_phone ?? undefined,

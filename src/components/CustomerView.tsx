@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Car,
   Phone,
@@ -20,6 +20,8 @@ import { NewTripForm } from './NewTripForm';
 import BackGround from './UI/BackGround';
 import { serviceErrorMessage } from '../lib/serviceError';
 import {
+  cancelCustomerTrip,
+  subscribeToCustomerTrip,
   getLastCustomerTrip,
   listAvailableDrivers,
   requestCustomerTrip,
@@ -27,6 +29,7 @@ import {
 } from '../features/drivers/driver.service';
 import { useAuth } from '../features/auth/useAuth';
 import { getCustomerProfile, type CustomerProfile } from '../features/customer/customer-profile.service';
+import { isActive } from '../features/trips/lifecycle';
 import { getGuestCredential } from '../features/customer/guest-session';
 
 export interface TripRequestForm {
@@ -68,6 +71,8 @@ const CustomerView = () => {
     if (!isInitializing && !user && !guestCredential) setGuestCredential(getGuestCredential());
   }, [guestCredential, isInitializing, user]);
   const customerId = isInitializing ? null : user ? (accountType === 'customer' ? user.id : null) : guestCredential;
+  const lastRequestId = useRef<number | undefined>(undefined);
+  const cancelKey = useRef<{ tripId: number; status: string; key: string } | undefined>(undefined);
   const lastRequest = customerId && scopedRequest?.scope === customerId ? scopedRequest.trip : null;
 
   useEffect(() => {
@@ -98,33 +103,98 @@ const CustomerView = () => {
   }, []);
 
   useEffect(() => {
-    void loadDrivers();
-    const interval = window.setInterval(() => { void loadDrivers(); }, 30_000);
-    return () => window.clearInterval(interval);
+    const refresh = () => { if (!document.hidden && navigator.onLine) void loadDrivers(); };
+    refresh();
+    const interval = window.setInterval(refresh, 90_000);
+    window.addEventListener('online', refresh);
+    return () => { window.clearInterval(interval); window.removeEventListener('online', refresh); };
   }, [loadDrivers]);
+
+  const record = useCallback((scope: string, trip: CustomerTrip | null) => {
+    if (!trip) return;
+    setScopedRequest(current => {
+      if (current?.scope === scope && (current.trip.tripId > trip.tripId ||
+        (current.trip.tripId === trip.tripId && (current.trip.updatedAt ?? '') > (trip.updatedAt ?? '')))) return current;
+      return { scope, trip };
+    });
+  }, []);
 
   useEffect(() => {
     if (!customerId) return;
-    let active = true;
-    let timer: ReturnType<typeof setTimeout>;
-    async function refresh(id: string) {
+    const scope = customerId;
+    let valid = true;
+    const refresh = () => {
+      if (!document.hidden && navigator.onLine) void getLastCustomerTrip(scope)
+        .then(trip => { if (valid) record(scope, trip); }).catch(() => {});
+    };
+    refresh();
+    window.addEventListener('online', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { valid = false; window.removeEventListener('online', refresh); document.removeEventListener('visibilitychange', refresh); };
+  }, [customerId, record]);
+
+  const activeTripId = lastRequest && isActive(lastRequest.status) ? lastRequest.tripId : undefined;
+  const expiresAt = lastRequest?.status === 'requested' ? lastRequest.expiresAt : undefined;
+  const canSubscribe = isAuthenticated && accountType === 'customer';
+  useEffect(() => {
+    if (!customerId || !activeTripId) return;
+    const scope = customerId;
+    const id = activeTripId;
+    let valid = true;
+    let connected = false;
+    let running = false;
+    let queued = false;
+    let failures = 0;
+    let timer: number | undefined;
+    const canRead = () => valid && navigator.onLine && !document.hidden;
+    const schedule = () => {
+      window.clearTimeout(timer);
+      if (!canRead() || (connected && failures === 0)) return;
+      timer = window.setTimeout(() => { void refresh(); }, Math.min(60_000, 10_000 * 2 ** failures));
+    };
+    const refresh = async () => {
+      if (!canRead()) return;
+      if (running) { queued = true; return; }
+      running = true;
+      window.clearTimeout(timer);
       try {
-        const trip = await getLastCustomerTrip(id);
-        if (active) setScopedRequest(current => {
-          if (!trip) return current?.scope === id && Date.now() - Date.parse(current.trip.createdAt) < 30_000 ? current : null;
-          if (current?.scope === id && current.trip.tripId > trip.tripId &&
-            Date.now() - Date.parse(current.trip.createdAt) < 30_000) return current;
-          return { scope: id, trip };
-        });
-      } catch {
-        // Keep the last known status on a temporary connection error.
-      } finally {
-        if (active) timer = setTimeout(() => { void refresh(id); }, 10_000);
+        const trip = await getLastCustomerTrip(scope, id);
+        if (valid) record(scope, trip);
+        failures = 0;
+      } catch { failures = Math.min(3, failures + 1); }
+      finally {
+        running = false;
+        if (queued) { queued = false; void refresh(); }
+        else schedule();
       }
+    };
+    const onResume = () => { if (canRead()) void refresh(); else window.clearTimeout(timer); };
+    const stop = canSubscribe ? subscribeToCustomerTrip(id, onResume, ready => {
+      connected = ready;
+      if (ready) onResume(); else schedule();
+    }) : undefined;
+    // The initial identity snapshot already supplied the state; reconcile after subscribing
+    // or when a local submission supplied only an optimistic snapshot.
+    if (!expiresAt && lastRequestId.current === id) onResume(); else schedule();
+    const expiry = expiresAt ? window.setTimeout(onResume, Math.max(100, Date.parse(expiresAt) - Date.now() + 100)) : undefined;
+    window.addEventListener('online', onResume);
+    window.addEventListener('offline', onResume);
+    document.addEventListener('visibilitychange', onResume);
+    return () => {
+      valid = false; stop?.(); window.clearTimeout(timer); window.clearTimeout(expiry);
+      window.removeEventListener('online', onResume); window.removeEventListener('offline', onResume);
+      document.removeEventListener('visibilitychange', onResume);
+    };
+  }, [customerId, activeTripId, expiresAt, canSubscribe, record]);
+
+  async function cancelTrip() {
+    if (!customerId || !lastRequest) return;
+    if (cancelKey.current?.tripId !== lastRequest.tripId || cancelKey.current?.status !== lastRequest.status) {
+      cancelKey.current = { tripId: lastRequest.tripId, status: lastRequest.status, key: crypto.randomUUID() };
     }
-    void refresh(customerId);
-    return () => { active = false; clearTimeout(timer); };
-  }, [customerId]);
+    try { await cancelCustomerTrip(customerId, lastRequest, cancelKey.current.key); }
+    finally { record(customerId, await getLastCustomerTrip(customerId, lastRequest.tripId).catch(() => null)); }
+  }
 
   const filteredDrivers = useMemo(() => {
     if (!search.trim()) return drivers;
@@ -180,15 +250,16 @@ const CustomerView = () => {
         phone,
         preferredTime,
       });
+      lastRequestId.current = data.trip_id;
       setConfirmation('Tu solicitud fue enviada. Espera la confirmación del conductor.');
       setScopedRequest({ scope: customerId, trip: {
         tripId: data.trip_id,
         driverName: selectedDriver.username ?? 'Conductor',
         pickup,
         destination,
-        preferredTime: preferredTime || 'N/D',
+        preferredTime: undefined,
         createdAt: data.created_at,
-        status: 'pending',
+        status: 'requested',
       } });
       setSelectedDriver(null);
       setForm(initialFormState);
@@ -265,7 +336,7 @@ const CustomerView = () => {
         </section>
 
         {lastRequest && (
-          <CustomerTripCard lastRequest={lastRequest} canPay={accountType === 'customer'} />
+          <CustomerTripCard key={lastRequest.tripId} lastRequest={lastRequest} canPay={accountType === 'customer'} onCancel={cancelTrip} />
         )}
 
         <section className="px-4 sm:px-6 pb-12 sm:pb-20 max-w-6xl mx-auto">
