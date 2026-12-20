@@ -410,4 +410,4 @@ Antes de crear más pantallas, conviene estabilizar estas entidades:
 - [x] Historial del perfil: filtros de estado, coincidencia parcial, paginación y reintento.
 - [ ] Probar la migración con datos ficticios en Supabase de staging.
 - [ ] Conectar y validar GPS en el piloto del punto 8; configurar limpieza antes de la ingesta.
-- [ ] Unificar tokens y componentes de todas las pantallas según el punto 9.
+- [x] Unificar tokens y controles de las pantallas principales, conservar filtros del chofer al navegar y aclarar estados de reserva, ruta y pago (punto 9).

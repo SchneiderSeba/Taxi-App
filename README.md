@@ -615,3 +615,7 @@ parcial sobre todos tus viajes. Para desplegar los nuevos contratos, aplicar
 primero la [migración y guía de operación](supabase/TRIP_MODEL.md) en staging.
 La asignación y el seguimiento tienen pruebas sintéticas; no hay captura GPS
 ni uso de Traccar habilitados en la web.
+
+## Interfaz
+
+Pasajero y conductor comparten un sistema visual con acento verde y modo claro/oscuro. Consultá [la guía de componentes](src/shared/ui/README.md) para mantener los estilos y patrones accesibles. En **Perfil → Historial** del conductor, la búsqueda y el estado se conservan al ir a viajes activos y volver.

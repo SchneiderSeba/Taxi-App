@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, type ReactNode } from 'react';
+import { lazy, Suspense, useCallback, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import Layout from './components/Layout';
 import { CustomerProtectedRoute, ProtectedRoute } from './features/auth/ProtectedRoute';
@@ -6,6 +6,7 @@ import { useAuth } from './features/auth/useAuth';
 import { useDriverFinances } from './features/profile/useDriverFinances';
 import { useTrips } from './features/trips/useTrips';
 import { serviceErrorMessage } from './lib/serviceError';
+import type { DriverTripFilter } from './features/trips/driver-search.service';
 import { FullPageLoader } from './shared/ui/FullPageLoader';
 import NotFoundPage from './shared/ui/NotFoundPage';
 import { useToast } from './shared/ui/useToast';
@@ -33,6 +34,12 @@ function App() {
     updateSettings,
   } = useDriverFinances();
   const { notify } = useToast();
+  // Keep passenger search text in memory, scoped to this driver, never in URLs or storage.
+  const ownerId = accountType === 'driver' ? user?.id : undefined;
+  const [history, setHistory] = useState<{ owner?: string; query: string; filter: DriverTripFilter }>(
+    { owner: ownerId, query: '', filter: 'all' },
+  );
+  if (history.owner !== ownerId) setHistory({ owner: ownerId, query: '', filter: 'all' });
 
   const handleLogout = useCallback(async () => {
     try {
@@ -100,12 +107,12 @@ function App() {
         userName={userName}
       >
         {serviceError ? (
-          <div role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800">
+          <div role="alert" className="mb-4 ui-notice" data-tone="danger">
             {serviceError}
           </div>
         ) : null}
         {(tripsLoading || financesLoading) ? (
-          <div role="status" className="mb-5 rounded-xl border border-white/50 bg-white/60 p-3 text-sm font-medium text-slate-700 backdrop-blur">
+          <div role="status" className="mb-4 ui-notice">
             Sincronizando tus datos…
           </div>
         ) : null}
@@ -142,6 +149,8 @@ function App() {
             <ProfileView
               settings={settings}
               onUpdateSettings={handleUpdateSettings}
+              history={history.owner === ownerId ? history : { query: '', filter: 'all' }}
+              onHistoryChange={(filter, query) => setHistory({ owner: ownerId, filter, query })}
               expenses={expenses}
               onAddExpense={handleAddExpense}
               trips={trips}

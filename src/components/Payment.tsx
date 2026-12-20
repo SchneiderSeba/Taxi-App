@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { ThemeButton } from '../shared/ui/ThemeButton';
 import { useAuth } from '../features/auth/useAuth';
 import { getPaymentResult, type PaymentResult } from '../features/payments/payment.service';
 
@@ -47,21 +48,23 @@ export const Payment = () => {
     : visible?.failed ? 'No pudimos verificar el pago. No vuelvas a pagar hasta consultar su estado.'
     : visible && !result ? 'No hay un pago disponible para esta cuenta y reserva.'
     : labels[result?.status ?? ''] ?? 'Verificando el pago…';
+  const verifying = !!scope && !visible?.failed && (!visible || ['verifying', 'pending', 'in_process', 'authorized', 'review'].includes(result?.status ?? ''));
   const money = (amount: number) => new Intl.NumberFormat('es-AR', {
     style: 'currency', currency: 'ARS', currencyDisplay: 'code',
   }).format(amount);
 
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-10 dark:bg-gray-950">
-      <section className="mx-auto max-w-2xl space-y-5 rounded-2xl border bg-white p-6 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100">
-        <h1 className="text-2xl font-bold">Resultado del pago</h1>
-        <p role="status">{message}</p>
+    <main className="ui-page min-h-screen px-4 py-6 sm:py-10">
+      <section className="ui-panel mx-auto max-w-2xl space-y-4 p-4 sm:p-6">
+        <header className="flex flex-wrap items-center justify-between gap-2"><h1 className="ui-title">Resultado del pago</h1><ThemeButton /></header>
+        <p role="status" className="ui-notice" data-tone={visible?.failed ? 'danger' : result?.status === 'approved' ? 'success' : verifying ? 'warning' : 'neutral'}>{message}</p>
+        {verifying && <p className="ui-muted text-sm">No hagas otro pago. Podés volver a consultar el estado desde esta pantalla.</p>}
         {result && <p>Importe de la reserva: {money(result.amount)}.</p>}
         {result && result.refunded_amount > 0 && <p>Importe reembolsado: {money(result.refunded_amount)}.</p>}
         <div className="flex flex-wrap gap-4">
-          {scope && <button className="underline" type="button" onClick={() => setRefresh(previous => previous + 1)}>Volver a consultar</button>}
-          {!isInitializing && !user && tripId && <Link className="underline" to="/customer/login">Iniciar sesión</Link>}
-          <Link className="underline" to="/customer">Volver a mis solicitudes</Link>
+          {scope && <button className="ui-button" type="button" onClick={() => setRefresh(previous => previous + 1)}>Volver a consultar</button>}
+          {!isInitializing && !user && tripId && <Link className="ui-button" to="/customer/login">Iniciar sesión</Link>}
+          <Link className="ui-button" to="/customer">Volver a mis solicitudes</Link>
         </div>
       </section>
     </main>

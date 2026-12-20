@@ -27,3 +27,7 @@ referencia al vehículo asignado si el operador cargó uno. El mismo viaje no
 se reasigna retroactivamente cuando cambia el conductor o rastreador. Ver
 [modelo y operación](../../../supabase/TRIP_MODEL.md) para el aprovisionamiento,
 la privacidad de ubicación y las pruebas del piloto.
+
+## Punto 9: operación diaria
+
+Mis viajes pone primero las solicitudes por atender, luego llegadas, viajes en curso, en camino y aceptados. La tarjeta reúne origen, destino y hora antes de mostrar la acción siguiente. «Ir al historial con filtros» permite volver al perfil sin perder la búsqueda. «Ir a viajes activos» lleva el foco a esa sección. Las acciones de cancelar y marcar ausencia requieren confirmación explícita en un diálogo con teclado. No cambian las reglas de transición.

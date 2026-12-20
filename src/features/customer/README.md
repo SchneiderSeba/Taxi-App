@@ -23,3 +23,7 @@ Si elegís una sugerencia, la reserva conserva la referencia del lugar y la
 dirección que viste. Si corregís el texto, se descarta esa referencia. Puede
 reservarse con texto manual y abrir la ruta sin referencias. La ficha de una
 reserva aceptada muestra el vehículo de ese momento si fue asignado.
+
+## Punto 9: interfaz del pasajero
+
+Directorio, acceso y perfil comparten los dos temas con el panel del conductor. La búsqueda local del directorio acepta coincidencias parciales sin distinguir mayúsculas ni tildes; se puede limpiar cuando no encuentra coincidencias. La solicitud explica dónde esperar confirmación, utiliza las mismas etiquetas de estado que el conductor y distingue la ruta estimada de un seguimiento en vivo, que no está habilitado. Cancelar requiere confirmación explícita.

@@ -6,7 +6,7 @@ const driver = {
 };
 
 test('mobile guest can retry, open with focus, reserve manually and track progress', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 360, height: 844 });
   let directoryRequests = 0;
   let trip: Record<string, unknown> | null = null;
   await page.route('https://taxi-ui-test.invalid/**', async route => {
@@ -64,9 +64,69 @@ test('mobile guest can retry, open with focus, reserve manually and track progre
   await page.getByRole('button', { name: 'Ver ruta' }).click();
   await expect(page.getByText('Ruta estimada, sin ubicación en vivo.', { exact: false })).toBeVisible();
   await expect(page.getByText('No pudimos cargar Google Maps.', { exact: false })).toBeVisible();
-  page.once('dialog', confirmation => confirmation.accept());
-  await page.getByRole('button', { name: 'Cancelar reserva' }).click();
+  const cancel = page.getByRole('button', { name: 'Cancelar reserva' });
+  await cancel.click();
+  const confirm = page.getByRole('dialog', { name: '¿Cancelar esta reserva?' });
+  await expect(confirm.getByRole('button', { name: 'Volver' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  await expect(confirm.getByRole('button', { name: 'Sí, cancelar reserva' })).toBeFocused();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('list', { name: 'Etapas del viaje' })).toHaveCount(0);
   await expect(page.getByText('Cancelado', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cancelar reserva' })).toHaveCount(0);
+});
+
+test('the same theme follows passenger navigation and survives reload', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.route('https://taxi-ui-test.invalid/**', route => route.fulfill({ json: [] }));
+  await page.goto('/customer');
+  await page.getByRole('button', { name: 'Usar modo oscuro' }).click();
+  await expect(page.locator('html')).toHaveClass('dark');
+  await page.getByRole('link', { name: 'Ingresar' }).click();
+  await expect(page.getByRole('heading', { name: 'Bienvenido de nuevo' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Correo electrónico' })).toHaveCSS('background-color', 'rgb(18, 32, 24)');
+  await page.getByRole('link', { name: 'Accede al panel profesional' }).click();
+  await expect(page.getByRole('heading', { name: 'TaxiTrack' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Usar modo claro' })).toBeVisible();
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/payment');
+    await expect(page.getByRole('heading', { name: 'Resultado del pago' })).toBeVisible();
+    await expect(page.locator('section')).toHaveCSS('background-color', 'rgb(23, 36, 29)');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await page.getByRole('button', { name: 'Usar modo claro' }).click();
+  await page.reload();
+  await expect(page.locator('html')).not.toHaveClass('dark');
+  await expect(page.locator('section')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+});
+
+test('payment verification explains the next step without offering a second payment', async ({ page }) => {
+  const payer = { id: '00000000-0000-4000-8000-000000000010', email: 'passenger@example.test', user_metadata: {}, app_metadata: {} };
+  await page.addInitScript(user => localStorage.setItem('sb-taxi-ui-test-auth-token', JSON.stringify({
+    access_token: 'fixture-only', refresh_token: 'fixture-only', user,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+  })), payer);
+  let requests = 0;
+  await page.route('https://taxi-ui-test.invalid/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/customer_profiles')) return route.fulfill({ json: [{ user_id: payer.id, full_name: 'Pasajera demo', phone: null }] });
+    if (path.endsWith('/get_trip_payment')) {
+      const row = { status: ++requests === 1 ? 'pending' : 'approved', amount: 1250, refunded_amount: 0, currency: 'ARS' };
+      const accept = route.request().headers().accept ?? '';
+      return route.fulfill({ json: accept.includes('vnd.pgrst.object') ? row : [row] });
+    }
+    return route.fulfill({ json: [] });
+  });
+  await page.goto('/payment?trip=42');
+  await expect(page.getByRole('status')).toHaveText('Pago pendiente');
+  await expect(page.getByText('Importe de la reserva:', { exact: false })).toBeVisible();
+  await expect(page.getByText('No hagas otro pago.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: /pagar/i })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Volver a consultar' }).click();
+  await expect(page.getByRole('status')).toHaveText('Pago aprobado');
+  await expect(page.getByText('No hagas otro pago.', { exact: false })).toHaveCount(0);
 });

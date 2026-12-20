@@ -1,6 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getCustomerTripDetails, type CustomerTrip } from '../features/drivers/driver.service';
+import { ConfirmAction } from '../shared/ui/ConfirmAction';
+import { TripStatusBadge } from '../shared/ui/TripStatusBadge';
 import { RequestFeedback } from '../shared/ui/RequestFeedback';
 import { MercadoPagoButton } from '../features/payments/components/MercadoPagoButton';
 import { formatTripTime, passengerCanCancel, passengerMilestones, statusLabel } from '../features/trips/lifecycle';
@@ -31,21 +33,21 @@ export default function CustomerTripCard({ lastRequest: trip, customerId, canPay
   }, [customerId, detail?.key, detailKey, shouldRead, trip.tripId]);
   const details = detail?.key === detailKey ? detail.data : undefined;
   async function cancel() {
-    if (!window.confirm('¿Cancelar esta reserva?')) return;
     setCancelling(true); setError('');
     try { await onCancel(); }
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudo cancelar.'); }
     finally { setCancelling(false); }
   }
   return <section className="mx-auto max-w-4xl px-4 pb-8">
-    <article className="space-y-4 rounded-2xl border border-emerald-200 bg-white/80 p-5 text-slate-950 shadow-md dark:border-emerald-800 dark:bg-gray-900 dark:text-white">
+    <article className="ui-panel space-y-4 p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><p className="text-sm">Estado de tu solicitud</p><h3 className="text-xl font-bold">{trip.driverName}</h3></div>
-        <span aria-live="polite" className="rounded-full bg-emerald-100 px-3 py-1 font-semibold text-emerald-900">{statusLabel[trip.status]}</span>
+        <div><p className="ui-muted text-sm">Estado de tu solicitud</p><h2 className="ui-subtitle">{trip.driverName}</h2></div>
+        <TripStatusBadge status={trip.status} live />
       </div>
+      {trip.status === 'requested' && <p className="ui-notice" data-tone="info">Esperá la respuesta del conductor. El estado se actualiza acá.</p>}
       {milestoneIndex >= 0 && <ol aria-label="Etapas del viaje" className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
         {passengerMilestones.map((status, index) => <li key={status} aria-current={index === milestoneIndex ? 'step' : undefined}
-          className="rounded-lg border border-slate-400/40 px-2 py-1 aria-[current=step]:border-emerald-600 aria-[current=step]:font-bold">
+          className="ui-card px-2 py-1 aria-[current=step]:font-bold aria-[current=step]:border-[var(--focus)]">
           <span className="sr-only">{index < milestoneIndex ? 'Etapa completada: ' : index > milestoneIndex ? 'Pendiente: ' : 'Etapa actual: '}</span>
           {index + 1}. {statusLabel[status]}
         </li>)}
@@ -63,11 +65,11 @@ export default function CustomerTripCard({ lastRequest: trip, customerId, canPay
       </dl>
       {trip.status === 'legacy_unverified' && <p className="text-sm">El registro anterior no confirma que se haya prestado el servicio.</p>}
       <div className="flex flex-wrap items-center gap-3">
-        {passengerCanCancel(trip.status) && <button className="min-h-11 rounded-lg border px-3" disabled={cancelling} onClick={() => void cancel()}>Cancelar reserva</button>}
+        {passengerCanCancel(trip.status) && <ConfirmAction label="Cancelar reserva" question="¿Cancelar esta reserva?" confirmLabel="Sí, cancelar reserva" disabled={cancelling} onConfirm={() => void cancel()} />}
         {trip.status === 'completed' && !canPay && <p className="text-sm">Las reservas como invitado no admiten pago en línea.</p>}
         {trip.status === 'completed' && canPay && trip.currency === tripCurrency && (trip.price ?? 0) > 0 && <MercadoPagoButton tripId={trip.tripId} />}
-        {canPay && (trip.status === 'completed' || trip.status === 'legacy_unverified') && <Link className="underline" to={`/payment?trip=${trip.tripId}`}>Estado del pago</Link>}
-        {trip.pickup && trip.destination && <button className="min-h-11 rounded-lg border px-3" aria-expanded={mapOpen} aria-controls="customer-route" onClick={() => setMapOpen(open => !open)}>{mapOpen ? 'Ocultar ruta' : 'Ver ruta'}</button>}
+        {canPay && (trip.status === 'completed' || trip.status === 'legacy_unverified') && <Link className="ui-button" to={`/payment?trip=${trip.tripId}`}>Estado del pago</Link>}
+        {trip.pickup && trip.destination && <button className="ui-button" aria-expanded={mapOpen} aria-controls="customer-route" onClick={() => setMapOpen(open => !open)}>{mapOpen ? 'Ocultar ruta' : 'Ver ruta'}</button>}
       </div>
       <RequestFeedback error={error} />
       {mapOpen && trip.pickup && trip.destination && <div id="customer-route" className="space-y-2">

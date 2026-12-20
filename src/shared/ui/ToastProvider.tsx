@@ -8,12 +8,6 @@ type ToastItem = {
   tone: ToastTone;
 };
 
-const toneStyles: Record<ToastTone, string> = {
-  success: 'border-emerald-200 bg-emerald-50 text-emerald-900',
-  error: 'border-red-200 bg-red-50 text-red-900',
-  info: 'border-blue-200 bg-blue-50 text-blue-900',
-};
-
 const toneIcons = {
   success: CheckCircle,
   error: AlertCircle,
@@ -43,10 +37,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((toast) => {
           const Icon = toneIcons[toast.tone];
           return (
-            <div key={toast.id} role={toast.tone === 'error' ? 'alert' : 'status'} className={`flex items-start gap-3 rounded-xl border p-4 shadow-xl ${toneStyles[toast.tone]}`}>
+            <div key={toast.id} role={toast.tone === 'error' ? 'alert' : 'status'} className="ui-notice flex items-center gap-3 shadow-lg" data-tone={toast.tone === 'error' ? 'danger' : toast.tone}>
               <Icon className="mt-0.5 h-5 w-5 shrink-0" />
               <p className="flex-1 text-sm font-medium">{toast.message}</p>
-              <button type="button" onClick={() => dismiss(toast.id)} className="rounded p-1 hover:bg-black/5" aria-label="Cerrar mensaje">
+              <button type="button" onClick={() => dismiss(toast.id)} className="ui-icon" aria-label="Cerrar mensaje">
                 <X className="h-4 w-4" />
               </button>
             </div>

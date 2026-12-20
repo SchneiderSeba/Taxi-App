@@ -75,9 +75,9 @@ export default function GoogleMainMap({ startAddress, destinationAddress, startR
   }, [ready, startAddress, destinationAddress, startRef, destinationRef, retry]);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/60 bg-white/50 shadow-sm dark:border-white/10 dark:bg-slate-900/60">
+    <div className="ui-card overflow-hidden">
       {leg ? (
-        <div className="flex flex-wrap items-center justify-center gap-4 border-b border-slate-200/70 px-4 py-3 text-sm dark:border-white/10">
+        <div className="flex flex-wrap items-center justify-center gap-4 border-b [border-color:var(--border)] px-4 py-3 text-sm">
           <p><strong>Distancia:</strong> {leg.distance?.text ?? 'N/D'}</p>
           <p><strong>Duración estimada:</strong> {leg.duration?.text ?? 'N/D'}</p>
         </div>
@@ -85,15 +85,15 @@ export default function GoogleMainMap({ startAddress, destinationAddress, startR
       <div className="relative h-[30vh] min-h-64 w-full">
         <div ref={mapRef} className="h-full w-full" aria-label="Mapa de la ruta solicitada" />
         {isLoading ? (
-          <div className="absolute inset-0 flex items-center justify-center bg-white/80 text-emerald-700 backdrop-blur-sm dark:bg-slate-950/80 dark:text-emerald-300">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" /> Cargando ruta…
+          <div role="status" className="ui-muted absolute inset-0 flex items-center justify-center bg-[var(--surface)]">
+            <Loader2 className="mr-2 h-5 w-5 motion-safe:animate-spin" /> Cargando ruta…
           </div>
         ) : null}
         {mapError ? (
-          <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center bg-white/90 p-6 text-center text-slate-700 backdrop-blur-sm dark:bg-slate-950/90 dark:text-slate-200">
+          <div role="alert" className="ui-muted absolute inset-0 flex flex-col items-center justify-center bg-[var(--surface)] p-6 text-center">
             <MapPinOff className="mb-3 h-8 w-8 text-amber-500" />
             <p className="max-w-md text-sm font-semibold">{mapError}</p>
-            {ready && <button className="mt-2 rounded border px-3 py-2" onClick={() => setRetry(value => value + 1)}>Reintentar ruta</button>}
+            {ready && <button className="mt-2 ui-button" onClick={() => setRetry(value => value + 1)}>Reintentar ruta</button>}
           </div>
         ) : null}
       </div>

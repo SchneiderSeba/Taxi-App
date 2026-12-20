@@ -19,22 +19,22 @@ export default function EarningsReport({ expenses, settings }: { expenses: Expen
   const indicators = [['Viajes finalizados', served], ['Tarifas de servicios prestados', formatArs(serviceValue)],
     ['Cobrado en línea (bruto)', formatArs(gross)], ['Devoluciones y contracargos', formatArs(refunded)],
     ['Cobrado en línea (neto de devoluciones)', formatArs(net)]];
-  return <section className="space-y-4 rounded-2xl bg-white/70 p-5 text-slate-950 dark:bg-slate-900/80 dark:text-white">
-    <h2 className="text-xl font-bold">Servicios y cobros</h2>
+  return <section className="space-y-4">
+    <h2 className="ui-subtitle">Servicios y cobros</h2>
     <p className="text-sm">Las fechas corresponden al día en que terminó el servicio en Buenos Aires. La tarifa no demuestra cobro. No se incluyen pagos en efectivo no registrados, comisiones ni gastos en el neto en línea.</p>
-    <div className="flex flex-wrap gap-3">
-      <label className="grid gap-1">Desde <input className="rounded border px-2 text-slate-950" type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
-      <label className="grid gap-1">Hasta <input className="rounded border px-2 text-slate-950" type="date" value={to} onChange={event => setTo(event.target.value)} /></label>
-      <button type="button" className="self-end rounded border px-3 py-1" onClick={() => { setFrom(today); setTo(today); }}>Hoy</button>
-      <button type="button" className="self-end rounded border px-3 py-1" onClick={() => { setFrom(`${today.slice(0, 7)}-01`); setTo(today); }}>Este mes</button>
-      <button type="button" className="self-end rounded border px-3 py-1" onClick={refresh} disabled={!valid || loading}>Actualizar</button>
+    <div className="ui-toolbar flex flex-wrap items-end gap-2">
+      <label className="grid min-w-0 flex-1 gap-1 text-sm [min-inline-size:min(100%,9.25rem)]">Desde <input className="ui-field w-full" type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
+      <label className="grid min-w-0 flex-1 gap-1 text-sm [min-inline-size:min(100%,9.25rem)]">Hasta <input className="ui-field w-full" type="date" value={to} onChange={event => setTo(event.target.value)} /></label>
+      <button type="button" className="ui-button" onClick={() => { setFrom(today); setTo(today); }}>Hoy</button>
+      <button type="button" className="ui-button" onClick={() => { setFrom(`${today.slice(0, 7)}-01`); setTo(today); }}>Este mes</button>
+      <button type="button" className="ui-button" onClick={refresh} disabled={!valid || loading}>Actualizar</button>
     </div>
-    {!valid ? <p role="alert">Elegí un rango válido de hasta 371 días inclusive.</p> : error || loading
+    {!valid ? <p role="alert" className="ui-notice" data-tone="warning">Elegí un rango válido de hasta 371 días inclusive.</p> : error || loading
       ? <RequestFeedback loading={loading} error={error} onRetry={refresh} loadingText="Cargando reporte…" /> : <>
           <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {indicators.map(([label, value]) => <div key={label} className="rounded-lg border border-emerald-500/30 p-3"><dt>{label}</dt><dd className="text-xl font-bold">{value}</dd></div>)}
+            {indicators.map(([label, value]) => <div key={label} className="ui-card p-3"><dt>{label}</dt><dd className="text-xl font-bold tabular-nums">{value}</dd></div>)}
           </dl>
-          {!days.length ? <p>No hay servicios registrados como finalizados en el período.</p> : <div className="overflow-auto">
+          {!days.length ? <p className="ui-empty">No hay servicios registrados como finalizados en el período.</p> : <div className="ui-card overflow-auto" tabIndex={0} role="region" aria-label="Desglose diario de cobros">
             <table className="w-full text-left text-sm"><thead><tr>{['Día', 'Finalizados', 'Tarifas', 'Cobrado en línea', 'Devuelto'].map(label => <th className="p-2" key={label}>{label}</th>)}</tr></thead>
               <tbody>{days.map(day => <tr key={day.day} className="border-t border-slate-500/30">
                 <td className="p-2">{day.day}</td><td className="p-2">{day.served}</td><td className="p-2">{formatArs(Number(day.service_value))}</td>
@@ -43,7 +43,7 @@ export default function EarningsReport({ expenses, settings }: { expenses: Expen
             </table>
           </div>}
         </>}
-    {valid && <div className="space-y-1 rounded-lg border border-slate-500/30 p-3 text-sm">
+    {valid && <div className="ui-card space-y-1 p-3 text-sm">
       <h3 className="font-bold">Gastos y costos de referencia</h3>
       <p>Gastos registrados en el rango ({recordedCosts.count}): {localNumber(recordedCosts.amount)}</p>
       <p>Seguro y patente configurados por mes: {localNumber(settings.insuranceMonthly + settings.registrationMonthly)}</p>

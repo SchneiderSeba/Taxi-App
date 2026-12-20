@@ -21,3 +21,7 @@ históricos sin verificar). No mezcla históricos sin verificar con finalizados.
 La consulta aplica los filtros en la base antes de paginar y sólo devuelve los
 viajes del conductor autenticado. La interfaz incluye limpiar filtros, recuento
 de filas mostradas, cargar más y reintentar.
+
+## Punto 9: navegación del perfil
+
+El perfil abre en Historial. Los filtros se conservan al ir a viajes activos o a otra sección del perfil y volver, sólo en memoria y para la cuenta del chofer en esa sesión de la app. El texto buscado no viaja en la URL ni se guarda en el navegador. Configuración de costos, cargas de combustible y datos personales usan los mismos controles; las ediciones y confirmaciones devuelven el foco al cerrar con Escape.

@@ -9,3 +9,7 @@ Para configurar el entorno o probar el circuito, ver [Edge Functions de pagos](.
 El checkout en ARS sólo se habilita para una reserva autenticada con tarifa positiva y finalización verificada. La aceptación no inicia ni habilita un cobro. Los recibos ya existentes siguen consultables por su titular, pero los viajes históricos sin verificar no permiten iniciar un checkout nuevo.
 
 El reporte usa el día en que terminó el servicio según Buenos Aires. Separa tarifa de servicios completados, cobro en línea verificado, devoluciones/contracargos y neto de devoluciones. No presume cobro en efectivo, no incluye comisiones ni usa transacciones en disputa/revisión como ingreso.
+
+## Punto 9: resultado del pago
+
+La pantalla separa estado, importe y reembolso. Mientras sigue pendiente o en verificación indica no pagar otra vez y deja volver a consultar. No cambia la integración ni se habilita el cobro en producción.

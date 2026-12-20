@@ -27,9 +27,9 @@ export function MercadoPagoButton({ tripId }: MercadoPagoButtonProps) {
       type="button"
       onClick={handlePayment}
       disabled={isLoading}
-      className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-sky-600 disabled:cursor-not-allowed disabled:opacity-60"
+      className="ui-button ui-primary"
     >
-      {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
+      {isLoading ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <CreditCard className="h-4 w-4" />}
       {isLoading ? 'Preparando pago...' : 'Pagar viaje'}
     </button>
   );

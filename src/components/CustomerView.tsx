@@ -1,5 +1,6 @@
+import { ThemeButton } from '../shared/ui/ThemeButton';
 import { useMemo, useState } from 'react';
-import { Car, Phone, MapPin, Search, Send, Clock, CheckCircle, LogIn, Moon, Sun, UserCircle } from 'lucide-react';
+import { Car, Phone, MapPin, Search, Send, Clock, CheckCircle, LogIn, UserCircle, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { Profile } from '../types';
 import CustomerTripCard from './CustomerTripCard';
@@ -23,15 +24,15 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
   const [search, setSearch] = useState('');
   const [selectedDriver, setSelectedDriver] = useState<Profile | null>(null);
   const [confirmation, setConfirmation] = useState<string | null>(null);
-  const [darkMode, setDarkMode] = useState(false);
   const filteredDrivers = useMemo(() => {
     if (!search.trim()) return drivers;
-    const term = search.toLowerCase();
+    const fold = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('es-AR');
+    const term = fold(search.trim());
     return drivers.filter(driver => {
       const fields = [driver.username, driver.carModel, driver.carPlate, driver.phone, driver.displayName, driver.available?.toString()].filter(
         (value): value is string => Boolean(value)
       );
-      return fields.some(field => field.toLowerCase().includes(term));
+      return fields.some(field => fold(field).includes(term));
     });
   }, [drivers, search]);
 
@@ -42,66 +43,52 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
   };
 
   return (
-    <>
-    
-    <div className={darkMode ? 'dark' : ''}>
-      <div className="fixed top-0 left-0 w-full h-full z-0 dark:bg-gray-900">
-            <BackGround
-              colorStops={colors}
-              blend={0.8}
-              amplitude={0.8}
-              speed={0.8}
-            />
-          </div>
-      
-      <div className="relative min-h-screen bg-transparent">
-        
-        <div className="flex justify-end gap-2 px-3 sm:px-6 pt-4 sm:pt-6">
+    <div className="ui-page relative min-h-screen">
+      <div className="pointer-events-none fixed inset-0 z-0 opacity-20 dark:opacity-15" aria-hidden="true">
+        <BackGround colorStops={colors} blend={0.8} amplitude={0.8} speed={0.8} />
+      </div>
+      <header className="relative z-10 border-b bg-[var(--surface)] [border-color:var(--border)]">
+        <nav className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6" aria-label="Navegación del pasajero">
+          <span className="flex items-center gap-2 font-bold"><span className="ui-badge p-2" data-tone="success"><Zap size={16} aria-hidden /></span> TaxiTrack</span>
+          <div className="flex items-center gap-1">
           {isAuthenticated ? (
             <Link
               to={accountType === 'driver' ? '/driver' : '/customer/profile'}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-white/60 bg-white/60 px-4 py-2 text-xs font-bold text-slate-800 shadow-sm backdrop-blur hover:bg-white/80 sm:text-sm"
+              className="ui-button"
             >
               <UserCircle className="h-4 w-4" /> {accountType === 'driver' ? 'Panel conductor' : 'Mi perfil'}
             </Link>
           ) : (
-            <Link to="/customer/login" className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-slate-950 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 sm:text-sm">
+            <Link to="/customer/login" className="ui-button">
               <LogIn className="h-4 w-4" /> Ingresar
             </Link>
           )}
           
-          <button
-            type="button"
-            aria-label={darkMode ? 'Modo claro' : 'Modo oscuro'}
-            onClick={() => setDarkMode(prev => !prev)}
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-full border border-gray-200 dark:border-gray-700 bg-white/25 dark:bg-gray-800 text-gray-700 dark:text-gray-100 text-xs sm:text-sm font-semibold shadow-sm hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors min-h-[40px]"
-          >
-            {darkMode ? <Sun className="w-4 h-4 shrink-0" /> : <Moon className="w-4 h-4 shrink-0" />}
-            <span className="hidden xs:inline">{darkMode ? 'Modo claro' : 'Modo oscuro'}</span>
-          </button>
-          <BackgroundMotionButton />
-        </div>
-
+            <ThemeButton />
+            <BackgroundMotionButton />
+          </div>
+        </nav>
+      </header>
+      <main className="relative">
         <section className="px-4 sm:px-6 pt-8 sm:pt-16 pb-6 sm:pb-10 text-center max-w-4xl mx-auto">
-          <span className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-700 text-xs sm:text-sm font-semibold mb-3 sm:mb-4">
+          <span className="ui-badge mb-3" data-tone="success">
             <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             {isAuthenticated && accountType === 'customer' ? 'Tu cuenta está sincronizada' : 'Solicita tu viaje sin registrarte'}
           </span>
-          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold text-gray-900 dark:text-white mb-3 sm:mb-4 leading-tight">
-            Encuentra conductores de confianza en segundos
+          <h1 className="ui-title mb-3">
+            Buscá un conductor y solicitá tu viaje
           </h1>
-          <p className="text-sm sm:text-base lg:text-lg text-gray-600 dark:text-gray-300 leading-relaxed">
-            Explora la flota disponible, conoce a cada conductor y envía una solicitud de viaje. Tu pedido queda en estado
-            "pendiente" hasta que el conductor lo apruebe.
+          <p className="text-sm sm:text-base lg:text-lg ui-muted leading-relaxed">
+            Elegí un conductor disponible. Después de solicitar un viaje, podés consultar acá si lo aceptó.
           </p>
           {!isAuthenticated && (
-            <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+            <p className="mt-2 text-sm ui-muted">
               Puedes reservar como invitado y consultar el estado desde este navegador durante 24 horas.
               Si quieres pagar en línea, inicia sesión antes de solicitar el viaje.
             </p>
           )}
-          {confirmation && (
-            <div role="status" className="mt-4 sm:mt-6 inline-flex items-center gap-2 bg-emerald-100 text-emerald-800 px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold">
+          {confirmation && (!lastRequest || lastRequest.status === 'requested') && (
+            <div role="status" className="ui-notice mt-4 inline-flex items-center gap-2" data-tone="success">
               <CheckCircle className="w-4 h-4 shrink-0" />
               {confirmation}
             </div>
@@ -113,16 +100,16 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
           <CustomerTripCard key={lastRequest.tripId} lastRequest={lastRequest} customerId={customerId} canPay={accountType === 'customer'} onCancel={cancelTrip} />
         )}
 
-        <section className="px-4 sm:px-6 pb-12 sm:pb-20 max-w-6xl mx-auto">
-          <div className="bg-white/25 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl sm:rounded-2xl shadow-xl p-4 sm:p-6 mb-6 sm:mb-8">
+        <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6" aria-labelledby="drivers-title">
+          <div className="ui-panel mb-4 p-4">
             <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 items-start sm:items-center">
               <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
-                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
-                  <Car className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-700" />
+                <div className="ui-badge h-10 w-10 shrink-0 justify-center" data-tone="success">
+                  <Car className="w-4 h-4" />
                 </div>
                 <div className="text-left">
-                  <p className="text-xs sm:text-sm text-gray-500">Conductores verificados</p>
-                  <p className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">{drivers.length} disponibles</p>
+                  <h2 className="ui-subtitle" id="drivers-title">Conductores</h2>
+                  <p className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">{drivers.filter(driver => driver.available).length} disponibles</p>
                 </div>
               </div>
 
@@ -131,14 +118,14 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
                   Buscar conductor
                 </label>
                 <div className="relative">
-                  <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 text-gray-400 shrink-0" size={18} />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 ui-muted" size={18} />
                   <input
                     id="driver-search"
-                    type="text"
+                    type="search" maxLength={100}
                     value={search}
                     onChange={event => setSearch(event.target.value)}
                     placeholder="Buscar por nombre, auto, patente o teléfono"
-                    className="w-full pl-10 sm:pl-12 pr-3 sm:pr-4 py-2.5 sm:py-3 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none text-sm sm:text-base min-h-[44px]"
+                    className="ui-field w-full ui-field-search"
                   />
                 </div>
               </div>
@@ -148,9 +135,9 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
           <RequestFeedback loading={loading} error={listError} onRetry={() => void loadDrivers()} loadingText="Cargando conductores…" />
 
           {!loading && !listError && filteredDrivers.length === 0 && (
-            <div className="bg-white dark:bg-gray-900 border border-dashed border-gray-300 dark:border-gray-700 rounded-xl sm:rounded-2xl p-6 sm:p-10 text-center">
-              <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300">No encontramos conductores con ese criterio.</p>
-              <p className="text-xs sm:text-sm text-gray-500 mt-2">Prueba con otro nombre o revisa más tarde.</p>
+            <div className="ui-empty text-center">
+              <p className="text-base sm:text-lg ui-muted">{search.trim() ? "No encontramos conductores con ese criterio." : "No hay conductores para mostrar ahora."}</p>
+              {search.trim() && <button type="button" className="ui-button mt-3" onClick={() => setSearch("")}>Limpiar búsqueda</button>}
             </div>
           )}
 
@@ -159,12 +146,10 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
               {filteredDrivers.map(driver => (
                 <article
                   key={driver.id}
-                  className={`bg-white/25 dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-xl sm:rounded-2xl p-4 sm:p-6 shadow-lg flex flex-col ${
-                    !driver.available ? 'opacity-40' : ''
-                  }`}
+                  className="ui-panel flex flex-col p-4"
                 >
                   <div className="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4">
-                    <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-700 font-bold uppercase shrink-0">
+                    <div className="ui-badge h-12 w-12 shrink-0 justify-center uppercase" data-tone="success">
                       {driver.pictureUrl ? (
                         <img src={driver.pictureUrl} alt={driver.username ?? 'Conductor'} className="w-full h-full rounded-full object-cover" />
                       ) : (
@@ -172,8 +157,8 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
                       )}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-base sm:text-xl font-semibold text-gray-900 dark:text-white truncate">{driver.displayName || driver.username}</h3>
-                      <p className="text-xs sm:text-sm text-gray-500 flex items-center gap-1">
+                      <h3 className="break-words text-base font-semibold">{driver.displayName || driver.username}</h3>
+                      <p className="text-xs sm:text-sm ui-muted flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                         <span className="truncate">{driver.available ? 'Disponible hoy' : 'No disponible'}</span>
                         <span className={`inline-block w-2 h-2 sm:w-3 sm:h-3 rounded-full ml-1 shrink-0 ${
@@ -183,13 +168,13 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
                     </div>
                   </div>
 
-                  <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-3 sm:p-4 mb-3 sm:mb-4 flex-1">
-                    <p className="text-[10px] sm:text-sm text-gray-500 uppercase tracking-wide">Vehículo</p>
-                    <p className="text-sm sm:text-lg font-semibold text-gray-900 dark:text-white mt-0.5 sm:mt-1 truncate">{driver.carModel || 'Modelo no informado'}</p>
-                    <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 truncate">Patente: {driver.carPlate || 'N/D'}</p>
+                  <div className="ui-card mb-3 flex-1 p-3">
+                    <p className="text-[10px] sm:text-sm ui-muted uppercase tracking-wide">Vehículo</p>
+                    <p className="break-words font-semibold">{driver.carModel || 'Modelo no informado'}</p>
+                    <p className="text-xs sm:text-sm ui-muted truncate">Patente: {driver.carPlate || 'N/D'}</p>
                   </div>
 
-                  <div className="flex items-center gap-2 text-gray-700 dark:text-gray-300 mb-3 sm:mb-4 text-xs sm:text-sm">
+                  <div className="flex items-center gap-2 ui-muted mb-3 sm:mb-4 text-xs sm:text-sm">
                     <Phone className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                     <span className="truncate">{driver.phone || 'Sin teléfono'}</span>
                   </div>
@@ -197,11 +182,7 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
                   <button
                     onClick={() => { setConfirmation(null); setSelectedDriver(driver); }}
                     disabled={!driver.available || !customerId}
-                    className={`mt-auto inline-flex items-center justify-center gap-1.5 sm:gap-2 w-full py-2.5 sm:py-3 rounded-xl font-semibold focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 dark:focus:ring-offset-gray-900 transition-colors text-sm sm:text-base min-h-[44px] ${
-                      driver.available
-                        ? 'bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer'
-                        : 'bg-gray-300 dark:bg-gray-700 text-gray-500 dark:text-gray-400 cursor-not-allowed'
-                    }`}
+                    className="ui-button ui-primary mt-auto w-full"
                   >
                     <Send className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                     {driver.available ? 'Solicitar viaje' : 'No disponible'}
@@ -211,12 +192,11 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
             </div>
           )}
         </section>
-      </div>
+      </main>
 
       {selectedDriver && <TripRequestDialog driver={selectedDriver} profile={customerProfile}
         onClose={() => setSelectedDriver(null)} onSubmit={reserve} />}
     </div>
-    </>
   );
 };
 

@@ -5,7 +5,11 @@ import { TripsProvider } from './features/trips/TripsProvider';
 import { ErrorBoundary } from './shared/ui/ErrorBoundary';
 import { ToastProvider } from './shared/ui/ToastProvider';
 import App from './App.tsx';
+import { initTheme } from './shared/ui/theme';
 import './index.css';
+import './shared/ui/design.css';
+
+initTheme();
 
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary>

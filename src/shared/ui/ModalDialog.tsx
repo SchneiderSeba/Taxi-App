@@ -15,7 +15,7 @@ export function ModalDialog({ titleId, onClose, className, children }: {
     };
   }, []);
   return <dialog ref={ref} aria-labelledby={titleId}
-    className={`max-h-[calc(100dvh-2rem)] overflow-y-auto backdrop:bg-black/60 backdrop:backdrop-blur-sm ${className ?? ''}`}
+    className={`ui-dialog max-h-[calc(100dvh-2rem)] overflow-y-auto backdrop:bg-black/60 backdrop:backdrop-blur-sm ${className ?? ''}`}
     onCancel={event => { event.preventDefault(); onClose(); }}
     onClick={event => {
       if (event.target !== event.currentTarget) return;

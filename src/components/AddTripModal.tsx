@@ -35,13 +35,13 @@ export default function AddTripModal({ onClose, onAdd }: AddTripModalProps) {
   };
 
   return (
-    <ModalDialog titleId="driver-trip-title" onClose={onClose} className="w-full max-w-md rounded-2xl bg-white shadow-2xl dark:bg-gray-900">
+    <ModalDialog titleId="driver-trip-title" onClose={onClose} className="max-w-md">
         <div className="flex items-center justify-between p-6 border-b border-gray-200 dark:border-gray-700">
-          <h2 id="driver-trip-title" className="text-2xl font-bold text-gray-900 dark:text-white">Agregar Viaje</h2>
+          <h2 id="driver-trip-title" className="ui-subtitle">Agregar Viaje</h2>
           <button
             type="button" aria-label="Cerrar formulario"
             onClick={onClose}
-            className="p-2 text-gray-400 dark:text-gray-300 hover:text-gray-600 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-all duration-200"
+            className="ui-icon shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -49,7 +49,7 @@ export default function AddTripModal({ onClose, onAdd }: AddTripModalProps) {
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
           <div>
-            <label htmlFor="name" className="block text-sm font-semibold text-gray-700 mb-2">
+            <label htmlFor="name" className="block text-sm font-semibold mb-2">
               Nombre del Pasajero
             </label>
             <input
@@ -58,14 +58,14 @@ export default function AddTripModal({ onClose, onAdd }: AddTripModalProps) {
               data-initial-focus
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all duration-200 outline-none"
+              className="ui-field w-full"
               placeholder="Ej: Juan Pérez"
               required
             />
           </div>
 
           <div>
-            <label htmlFor="address" className="block text-sm font-semibold text-gray-700 mb-2">
+            <label htmlFor="address" className="block text-sm font-semibold mb-2">
               Dirección de Destino
             </label>
             <input
@@ -73,24 +73,24 @@ export default function AddTripModal({ onClose, onAdd }: AddTripModalProps) {
               id="address"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all duration-200 outline-none"
+              className="ui-field w-full"
               placeholder="Ej: Av. Principal 123"
               required
             />
           </div>
 
           <div>
-            <label htmlFor="price" className="block text-sm font-semibold text-gray-700 mb-2">
+            <label htmlFor="price" className="block text-sm font-semibold mb-2">
               Tarifa (ARS)
             </label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-medium">$</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 ui-muted font-medium">$</span>
               <input
                 type="number"
                 id="price"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                className="w-full pl-8 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all duration-200 outline-none"
+                className="ui-field w-full ui-field-prefixed"
                 placeholder="0.00"
                 step="0.01"
                 min="0"
@@ -100,18 +100,18 @@ export default function AddTripModal({ onClose, onAdd }: AddTripModalProps) {
           </div>
 
           <div className="flex flex-wrap gap-3 pt-4">
-            {error && <p role="alert" className="basis-full text-sm font-medium text-red-600">{error}</p>}
+            {error && <p role="alert" className="basis-full ui-notice" data-tone="danger">{error}</p>}
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 px-5 py-3 border-2 border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-all duration-200"
+              className="ui-button flex-1"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={isSaving}
-              className="flex-1 px-5 py-3 bg-emerald-600 text-white font-medium rounded-lg hover:bg-emerald-700 transition-all duration-200 shadow-md hover:shadow-lg"
+              className="ui-button ui-primary flex-1"
             >
               {isSaving ? 'Guardando...' : 'Agregar'}
             </button>

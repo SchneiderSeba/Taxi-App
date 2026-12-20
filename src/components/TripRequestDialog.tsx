@@ -29,17 +29,17 @@ export function TripRequestDialog({ driver: selectedDriver, profile, onClose, on
     finally { setSubmitting(false); }
   };
   return <ModalDialog titleId="trip-request-title" onClose={onClose}
-    className="w-full max-w-lg rounded-xl bg-white text-gray-900 shadow-2xl dark:bg-gray-900 dark:text-white sm:rounded-2xl">
+    className="max-w-lg">
             <div className="flex items-center justify-between p-4 sm:p-6 border-b border-gray-200 dark:border-gray-800">
               <div>
-                <p className="text-xs sm:text-sm text-gray-500">Solicitar viaje con</p>
-                <h3 id="trip-request-title" className="text-base sm:text-xl font-semibold text-gray-900 dark:text-white truncate">{selectedDriver.displayName || selectedDriver.username}</h3>
+                <p className="text-xs sm:text-sm ui-muted">Solicitar viaje con</p>
+                <h3 id="trip-request-title" className="ui-subtitle break-words">{selectedDriver.displayName || selectedDriver.username}</h3>
               </div>
               <button
                 type="button"
                 aria-label="Cerrar solicitud"
                 onClick={onClose}
-                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 text-2xl sm:text-3xl leading-none w-8 h-8 flex items-center justify-center shrink-0 min-h-[44px] min-w-[44px]"
+                className="ui-icon shrink-0"
               >
                 ×
               </button>
