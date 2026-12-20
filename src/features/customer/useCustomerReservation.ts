@@ -9,6 +9,8 @@ export interface TripRequestForm {
   passengerName: string;
   pickup: string;
   destination: string;
+  pickupRef?: string;
+  destinationRef?: string;
   phone: string;
   preferredTime: string;
 }

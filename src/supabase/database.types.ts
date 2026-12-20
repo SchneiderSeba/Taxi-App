@@ -316,6 +316,29 @@ export type Database = {
         };
         Returns: { created_at: string; trip_id: number }[];
       };
+      request_trip_with_places: {
+        Args: {
+          p_customer_id: string;
+          p_destination: string;
+          p_name: string;
+          p_owner_id: string;
+          p_passenger_phone?: string;
+          p_pickup: string;
+          p_pickup_ref?: string;
+          p_destination_ref?: string;
+          p_preferred_time?: string;
+        };
+        Returns: { created_at: string; trip_id: number }[];
+      };
+      taxi_customer_trip_details: {
+        Args: { p_customer_id: string; p_trip_id: number };
+        Returns: { pickup_ref: string | null; destination_ref: string | null; vehicle_label: string | null; vehicle_plate: string | null }[];
+      };
+      taxi_search_driver_trips: {
+        Args: { p_state?: string; p_query?: string; p_before_time?: string; p_before_id?: number };
+        Returns: { id: number; name: string; pickup: string | null; destination: string | null; created_at: string; status: string; price: number | null; price_currency: string | null }[];
+      };
+
     };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };

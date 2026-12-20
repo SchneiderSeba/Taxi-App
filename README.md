@@ -607,3 +607,11 @@ Para dar de alta a un conductor, seguí el
 [procedimiento administrativo](src/features/auth/README.md#alta-administrativa-primero-en-staging).
 La [lista de verificación de staging](supabase/tests/STAGING.md) cubre el flujo hasta
 el cobro de prueba, sin usar datos de producción.
+
+### Historial y modelo de viaje
+
+En **Perfil del conductor → Historial** podés combinar estados y búsqueda
+parcial sobre todos tus viajes. Para desplegar los nuevos contratos, aplicar
+primero la [migración y guía de operación](supabase/TRIP_MODEL.md) en staging.
+La asignación y el seguimiento tienen pruebas sintéticas; no hay captura GPS
+ni uso de Traccar habilitados en la web.

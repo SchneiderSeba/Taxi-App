@@ -108,7 +108,7 @@ reset role;
 do $$
 declare trip bigint := current_setting('taxi_test.trip')::bigint; intent uuid;
 begin
-  if (select count(*) from taxi_private.trip_status_events where trip_id=trip)<>5
+  if (select count(*) from taxi_private.trip_status_events where trip_id=trip and from_status is not null)<>5
     then raise exception 'audit missing or duplicate'; end if;
   if (select revision from public.taxi_trip_activity where trip_id=trip)<>6
     then raise exception 'realtime revision did not reflect committed status change'; end if;

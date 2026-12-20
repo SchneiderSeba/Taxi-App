@@ -1,6 +1,6 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { CustomerTrip } from '../features/drivers/driver.service';
+import { getCustomerTripDetails, type CustomerTrip } from '../features/drivers/driver.service';
 import { RequestFeedback } from '../shared/ui/RequestFeedback';
 import { MercadoPagoButton } from '../features/payments/components/MercadoPagoButton';
 import { formatTripTime, passengerCanCancel, passengerMilestones, statusLabel } from '../features/trips/lifecycle';
@@ -9,13 +9,27 @@ import { formatTripAmount, tripCurrency } from '../features/trips/money';
 
 const GoogleMainMap = lazy(() => import('./Maps/GoogleMainMap'));
 
-export default function CustomerTripCard({ lastRequest: trip, canPay, onCancel }: {
-  lastRequest: CustomerTrip; canPay: boolean; onCancel: () => Promise<void>;
+export default function CustomerTripCard({ lastRequest: trip, customerId, canPay, onCancel }: {
+  lastRequest: CustomerTrip; customerId: string; canPay: boolean; onCancel: () => Promise<void>;
 }) {
   const milestoneIndex = passengerMilestones.findIndex(value => value === trip.status);
   const [mapOpen, setMapOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState('');
+  const [detail, setDetail] = useState<{ key: string; data: Awaited<ReturnType<typeof getCustomerTripDetails>> }>();
+  const accepted = !['requested', 'expired', 'legacy_unverified'].includes(trip.status);
+  const detailKey = `${trip.tripId}:${accepted}`;
+  const shouldRead = mapOpen || accepted;
+  useEffect(() => {
+    if (!shouldRead || detail?.key === detailKey) return;
+    const controller = new AbortController();
+    const update = (data: Awaited<ReturnType<typeof getCustomerTripDetails>>) => {
+      if (!controller.signal.aborted) setDetail({ key: detailKey, data });
+    };
+    void getCustomerTripDetails(customerId, trip.tripId, controller.signal).then(update).catch(() => update(null));
+    return () => controller.abort();
+  }, [customerId, detail?.key, detailKey, shouldRead, trip.tripId]);
+  const details = detail?.key === detailKey ? detail.data : undefined;
   async function cancel() {
     if (!window.confirm('¿Cancelar esta reserva?')) return;
     setCancelling(true); setError('');
@@ -43,6 +57,8 @@ export default function CustomerTripCard({ lastRequest: trip, canPay, onCancel }
         <div><dt className="font-bold">Última actualización</dt><dd>{trip.updatedAt ? formatTripTime(trip.updatedAt) : 'Sin registro'}</dd></div>
         {trip.scheduledAt ? <div><dt className="font-bold">Programado (Buenos Aires)</dt><dd>{formatTripTime(trip.scheduledAt, trip.scheduledTimezone)}</dd></div>
           : trip.preferredTime && <div><dt className="font-bold">Horario histórico sin verificar</dt><dd>{trip.preferredTime}</dd></div>}
+        {details?.vehicle_label && <div><dt className="font-bold">Vehículo asignado al aceptar</dt>
+          <dd>{details.vehicle_label} ({details.vehicle_plate})</dd></div>}
         {trip.price !== undefined && <div><dt className="font-bold">Tarifa cotizada</dt><dd>{formatTripAmount(trip.price, trip.currency)}</dd></div>}
       </dl>
       {trip.status === 'legacy_unverified' && <p className="text-sm">El registro anterior no confirma que se haya prestado el servicio.</p>}
@@ -57,9 +73,12 @@ export default function CustomerTripCard({ lastRequest: trip, canPay, onCancel }
       {mapOpen && trip.pickup && trip.destination && <div id="customer-route" className="space-y-2">
         <p className="text-sm">Ruta estimada, sin ubicación en vivo. Estado: {statusLabel[trip.status]}.
           Última actualización: {trip.updatedAt ? `${formatTripTime(trip.updatedAt)} (Buenos Aires)` : 'sin registro'}.</p>
-        <Suspense fallback={<RequestFeedback loading loadingText="Cargando mapa…" />}>
-        <GoogleMainMap startAddress={trip.pickup} destinationAddress={trip.destination} />
-      </Suspense></div>}
+        {details === undefined ? <RequestFeedback loading loadingText="Consultando los puntos de la ruta…" /> :
+          <Suspense fallback={<RequestFeedback loading loadingText="Cargando mapa…" />}>
+            <GoogleMainMap startAddress={trip.pickup} destinationAddress={trip.destination}
+              startRef={details?.pickup_ref} destinationRef={details?.destination_ref} />
+          </Suspense>}
+      </div>}
     </article>
   </section>;
 }

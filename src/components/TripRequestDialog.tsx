@@ -14,7 +14,10 @@ export function TripRequestDialog({ driver: selectedDriver, profile, onClose, on
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const handleChange = (field: keyof TripRequestForm, value: string) => {
-    setForm(previous => ({ ...previous, [field]: value }));
+    setForm(previous => ({
+      ...previous, [field]: value,
+      ...(field === 'pickup' ? { pickupRef: undefined } : field === 'destination' ? { destinationRef: undefined } : {}),
+    }));
   };
   const handleSubmitRequest = async (event: FormEvent) => {
     event.preventDefault();
@@ -45,6 +48,9 @@ export function TripRequestDialog({ driver: selectedDriver, profile, onClose, on
             <NewTripForm
               handleSubmitRequest={handleSubmitRequest}
               handleChange={handleChange}
+              onSelectPlace={(field, text, ref) => setForm(previous => ({
+                ...previous, [field]: text, [field === 'pickup' ? 'pickupRef' : 'destinationRef']: ref,
+              }))}
               {...form}
               formError={formError}
               onClose={onClose}

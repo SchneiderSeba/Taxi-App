@@ -28,6 +28,8 @@ test('mobile guest can retry, open with focus, reserve manually and track progre
         created_at: '2026-12-20T03:00:00Z', status: 'accepted', status_updated_at: '2026-12-20T03:02:00Z',
       };
       await route.fulfill({ json: { trip_id: 42, created_at: trip.created_at } });
+    } else if (path.endsWith('taxi_customer_trip_details')) {
+      await route.fulfill({ json: { pickup_ref: null, destination_ref: null, vehicle_label: 'Taxi demo', vehicle_plate: 'TEST' } });
     } else if (path.endsWith('cancel_customer_trip')) {
       trip = { ...trip, status: 'cancelled', status_updated_at: '2026-12-20T03:04:00Z' };
       await route.fulfill({ json: true });
@@ -58,6 +60,7 @@ test('mobile guest can retry, open with focus, reserve manually and track progre
   await dialog.getByRole('button', { name: 'Confirmar solicitud' }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole('list', { name: 'Etapas del viaje' }).locator('[aria-current=step]')).toContainText('Aceptado');
+  await expect(page.getByText('Taxi demo (TEST)')).toBeVisible();
   await page.getByRole('button', { name: 'Ver ruta' }).click();
   await expect(page.getByText('Ruta estimada, sin ubicación en vivo.', { exact: false })).toBeVisible();
   await expect(page.getByText('No pudimos cargar Google Maps.', { exact: false })).toBeVisible();

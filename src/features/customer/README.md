@@ -18,3 +18,8 @@ El origen y el destino se pueden escribir sin Google Places; las sugerencias
 son opcionales y se pueden elegir con el teclado. El botón «Fondo animado»
 recuerda la preferencia del navegador y, sin preferencia explícita, respeta
 la configuración de movimiento reducido del sistema.
+
+Si elegís una sugerencia, la reserva conserva la referencia del lugar y la
+dirección que viste. Si corregís el texto, se descarta esa referencia. Puede
+reservarse con texto manual y abrir la ruta sin referencias. La ficha de una
+reserva aceptada muestra el vehículo de ese momento si fue asignado.

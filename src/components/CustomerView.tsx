@@ -109,8 +109,8 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
         </section>
 
         <div className="mx-auto max-w-4xl px-4"><RequestFeedback loading={reading} error={readError} onRetry={reload} loadingText="Consultando reserva…" /></div>
-        {lastRequest && (
-          <CustomerTripCard key={lastRequest.tripId} lastRequest={lastRequest} canPay={accountType === 'customer'} onCancel={cancelTrip} />
+        {lastRequest && customerId && (
+          <CustomerTripCard key={lastRequest.tripId} lastRequest={lastRequest} customerId={customerId} canPay={accountType === 'customer'} onCancel={cancelTrip} />
         )}
 
         <section className="px-4 sm:px-6 pb-12 sm:pb-20 max-w-6xl mx-auto">

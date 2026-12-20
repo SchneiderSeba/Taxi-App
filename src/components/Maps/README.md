@@ -7,3 +7,7 @@ Antes de habilitar ETA por GPS, configurar explícitamente cuotas y alertas de c
 La ficha del pasajero muestra el estado del viaje y la hora de actualización
 también fuera del mapa. Una vista de ruta sólo describe un trayecto estimado,
 no la posición ni el seguimiento de un vehículo en vivo.
+
+Para reservas nuevas con una sugerencia seleccionada, la ruta intenta resolver
+el identificador del lugar; si falla, usa la dirección guardada. No se
+confunden estos puntos de la reserva con posiciones GPS del vehículo.

@@ -402,3 +402,12 @@ Antes de crear más pantallas, conviene estabilizar estas entidades:
 - [x] Prueba de navegador de reserva y cancelación con API simulada.
 - [ ] Probar alta administrativa con login real en Supabase de staging.
 - [ ] Validar reserva → servicio → pago → webhook con la cuenta de prueba de Mercado Pago.
+
+## Datos y experiencia del conductor (revisión MVP, puntos 5 y 9)
+
+- [x] Asignaciones privadas y temporales de vehículo/dispositivo, con registro histórico en el viaje.
+- [x] Referencias de origen/destino, evento inicial y contrato privado de consentimiento/última posición.
+- [x] Historial del perfil: filtros de estado, coincidencia parcial, paginación y reintento.
+- [ ] Probar la migración con datos ficticios en Supabase de staging.
+- [ ] Conectar y validar GPS en el piloto del punto 8; configurar limpieza antes de la ingesta.
+- [ ] Unificar tokens y componentes de todas las pantallas según el punto 9.

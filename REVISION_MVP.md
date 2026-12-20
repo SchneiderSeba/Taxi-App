@@ -50,14 +50,12 @@ No habilitar pagos reales hasta pasar un recorrido sandbox completo. Si se imple
 
 ## 5. Entidades, relaciones y campos
 
-Estas son propuestas, no tablas implementadas.
-
-| Entidad | Responsabilidad |
+| Entidad | Estado y alcance |
 | --- | --- |
-| Reserva y eventos | Cliente, conductor/vehículo asignado, recogida/destino explícitos, zona y horario, tarifa y moneda. Eventos inmutables con actor, estado anterior/nuevo y fecha. No guardar un texto de dirección como única fuente de un punto de llegada. |
-| Intenciones, pagos y eventos | Una intención de negocio puede tener varios intentos del proveedor. Conciliar identificadores, estados, moneda, monto y devolución; conservar historial mínimo. El flujo manual no depende de que Mercado Pago esté activo. |
-| Vehículo y asignación del dispositivo | Relación temporal con conductor y vehículo; identificador técnico privado, baja/revocación auditada. Una reasignación no cambia a quién pertenecían posiciones anteriores. |
-| Seguimiento y vista del pasajero | Sesión GPS ligada a un viaje, con inicio, fin y permiso. Datos operativos separados de una vista de última posición para participantes autorizados; no exponer trayectoria completa por defecto. Guardar hora de medición y recepción para distinguir ubicación vieja de retraso de red. |
+| Reserva, puntos y eventos | ✅ Modelo y contrato: origen/destino explícitos con referencia del lugar cuando se elige una sugerencia. Se conserva texto manual/histórico; al aceptar se captura el vehículo asignado y se agrega el evento inicial para reservas nuevas. |
+| Intenciones, pagos y eventos | ✅ Se reutiliza el modelo verificado de los puntos 1–2: una intención, distintos intentos y eventos auditados. Siguen separados moneda, monto, devoluciones y gastos; sin activar cobros reales. |
+| Vehículo y dispositivo | ✅ Asignaciones temporales privadas, exclusivas y auditadas; se puede cerrar una asignación o revocar un dispositivo sin cambiar el vehículo documentado en viajes previos. Aprovisionamiento por operaciones de servidor, no desde el catálogo público. |
+| Seguimiento y vista del pasajero | ✅ Base para un piloto: sesión voluntaria durante la aproximación, última ubicación separada del resto de los datos, hora de medición y recepción. Sólo el pasajero autenticado de ese viaje puede consultar una lectura reciente. Se retira al detener, llegar o revocar; sin trayectoria pública. **Pendiente del punto 8:** conectar el origen de GPS, configurar el borrado en staging y validar el piloto. |
 
 ## 6. Negocio e infraestructura
 
@@ -95,6 +93,18 @@ Teléfono del conductor o rastreador → Traccar
 4. **Criterio para avanzar:** en staging, hacer un viaje simulado y uno con teléfono de prueba, con pantalla bloqueada, pérdida de red, reconexión, duplicados y cancelación. Medir latencia visible (mediana/p95), huecos, error del ETA, batería y costo por viaje. Como metas iniciales: posición visible en menos de 15 s en p95 con red normal, aviso si no hay señal reciente en 30 s, ningún punto nuevo visible tras llegar/cancelar y ninguna ubicación accesible por otra cuenta. El conductor debe poder avanzar manualmente aunque Traccar esté caído.
 
 **Qué reutilizar de FleetTrack:** la separación entre telemetría y reglas del producto, eventos tardíos y deduplicación. No copiar toda su infraestructura de flotas ni su reconstrucción al MVP de Taxi-App. Reconstruir trayectos históricos o despachar al conductor más cercano son proyectos posteriores; el primero requiere tratar lo estimado como estimado y el segundo necesita disponibilidad y asignación operativas.
+
+## 9. Sistema visual y usabilidad
+
+**Objetivo:** que el pasajero y el chofer puedan reconocer las mismas acciones y señales en reservas, viajes, perfil, gastos, reportes y pagos sin tener que aprender cada pantalla por separado. Mantener el verde actual y los modos claro y oscuro; no rediseñar la marca.
+
+1. **Base visual compartida.** Definir tokens para fondo, paneles, campos, texto, borde, acento verde y estados. Reusar las mismas variantes de botones, tarjetas, etiquetas, diálogos, búsquedas, barras de filtros y mensajes de error. Una acción principal por vista; las secundarias y las destructivas no compiten con ella.
+2. **Jerarquía del chofer.** Dar prioridad al viaje que necesita una acción. Mostrar origen, destino y hora juntos y permitir ir de historial a gestión sin perder el contexto. ✅ En Perfil → Historial: Todos, Pendientes y en curso, Finalizados y Otros cierres; búsqueda parcial por nombre, ruta o número, indiferente a acentos y mayúsculas; limpiar, reintentar y paginar.
+3. **Orientación del pasajero.** Usar las mismas etiquetas para cada estado, indicar qué pasa después de reservar y distinguir «ruta estimada», «sin señal reciente» y «posición medida» cuando el piloto GPS esté activo. En pagos, separar estado de importe y decir qué puede hacer el pasajero si queda en verificación.
+4. **Microinteracciones.** Conservar filtros al volver de un detalle, mostrar un estado vacío distinto de un error, colocar confirmaciones junto a la acción, etiquetar iconos y ofrecer un acceso rápido de regreso al viaje activo. En móvil el orden de tabulación tiene que coincidir con el orden visual; los filtros se apilan antes de comprimir el texto.
+5. **Criterios de aceptación.** Revisar pantallas principales en claro y oscuro a 360 px y escritorio sin desbordamientos. Navegar los flujos principales sólo con teclado, comprobar foco/Escape y verificar que ningún estado dependa sólo del color. Probar con datos ficticios: hallar un viaje antiguo por texto parcial, ver los pendientes, volver de un detalle sin perder filtros y recuperar una vista tras un fallo de red.
+
+**Alcance de esta entrega:** se incorporó el historial con filtros. La unificación visual de todas las secciones queda como trabajo futuro de este punto.
 
 ## Orden recomendado
 

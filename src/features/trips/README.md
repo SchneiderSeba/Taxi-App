@@ -19,3 +19,11 @@ Las acciones mostradas en móvil corresponden al siguiente estado (Aceptar, En c
 Llegué, Iniciar o Finalizar). La transición autorizada siempre se valida en el
 servidor, no a partir de la etiqueta. Tarjetas e historial usan el mismo
 formato de moneda; una cotización histórica sin moneda no se etiqueta como ARS.
+
+## Vehículo, puntos y seguimiento
+
+Los viajes nuevos tienen un evento inicial, y al aceptar se conserva una
+referencia al vehículo asignado si el operador cargó uno. El mismo viaje no
+se reasigna retroactivamente cuando cambia el conductor o rastreador. Ver
+[modelo y operación](../../../supabase/TRIP_MODEL.md) para el aprovisionamiento,
+la privacidad de ubicación y las pruebas del piloto.

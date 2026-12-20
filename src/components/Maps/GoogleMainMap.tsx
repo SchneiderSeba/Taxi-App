@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader2, MapPinOff } from 'lucide-react';
 import { loadMapsLibrary, loadRoutesLibrary } from '../../lib/GoogleMapsServices';
 
-type GoogleMainMapProps = { startAddress: string; destinationAddress: string };
+type GoogleMainMapProps = { startAddress: string; destinationAddress: string; startRef?: string | null; destinationRef?: string | null };
 
-export default function GoogleMainMap({ startAddress, destinationAddress }: GoogleMainMapProps) {
+export default function GoogleMainMap({ startAddress, destinationAddress, startRef, destinationRef }: GoogleMainMapProps) {
   const mapRef = useRef<HTMLDivElement | null>(null);
   const [leg, setLeg] = useState<google.maps.DirectionsLeg | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -49,13 +49,18 @@ export default function GoogleMainMap({ startAddress, destinationAddress }: Goog
     const current = instance.current;
     if (!ready || !current) return;
     let active = true;
-    const origin = startAddress.trim();
-    const destination = destinationAddress.trim();
+    const origin = startRef ? { placeId: startRef } : startAddress.trim();
+    const destination = destinationRef ? { placeId: destinationRef } : destinationAddress.trim();
     const key = JSON.stringify([origin, destination]);
     setLeg(null); setMapError(null); setIsLoading(true);
     current.renderer.setMap(null);
     if (current.last?.key !== key) {
-      current.last = { key, result: current.service.route({ origin, destination, travelMode: google.maps.TravelMode.DRIVING }) };
+      const travelMode = google.maps.TravelMode.DRIVING;
+      const result = current.service.route({ origin, destination, travelMode }).catch(error => {
+        if (!active || !(startRef || destinationRef)) throw error;
+        return current.service.route({ origin: startAddress.trim(), destination: destinationAddress.trim(), travelMode });
+      });
+      current.last = { key, result };
     }
     void current.last.result.then(result => {
       if (!active) return;
@@ -67,7 +72,7 @@ export default function GoogleMainMap({ startAddress, destinationAddress }: Goog
       if (active) setMapError('No pudimos calcular esta ruta. Revisá las direcciones e intentá nuevamente.');
     }).finally(() => { if (active) setIsLoading(false); });
     return () => { active = false; };
-  }, [ready, startAddress, destinationAddress, retry]);
+  }, [ready, startAddress, destinationAddress, startRef, destinationRef, retry]);
 
   return (
     <div className="overflow-hidden rounded-2xl border border-white/60 bg-white/50 shadow-sm dark:border-white/10 dark:bg-slate-900/60">

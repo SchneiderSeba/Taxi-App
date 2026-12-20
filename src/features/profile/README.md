@@ -10,3 +10,14 @@ verificado, devolución y neto. Los importes verificados se agregan en centavos
 dentro de la moneda que garantiza el contrato actual (ARS); los gastos manuales
 sin moneda verificada no se restan del neto. Cambiar de rango no muestra
 respuestas atrasadas y el error de consulta ofrece un reintento.
+
+## Historial del chofer
+
+**Perfil → Historial** es la primera sección del perfil. Permite buscar por
+fragmento de nombre, origen, destino o número de viaje, sin distinguir acentos
+ni mayúsculas. Se puede combinar el texto con el estado: Todos, Pendientes y
+en curso, Finalizados u Otros cierres (cancelados, ausentes, vencidos e
+históricos sin verificar). No mezcla históricos sin verificar con finalizados.
+La consulta aplica los filtros en la base antes de paginar y sólo devuelve los
+viajes del conductor autenticado. La interfaz incluye limpiar filtros, recuento
+de filas mostradas, cargar más y reintentar.

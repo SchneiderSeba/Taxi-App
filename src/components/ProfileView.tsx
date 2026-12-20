@@ -1,4 +1,4 @@
-import { Settings, TrendingUp, Fuel, FileText, Shield, User2 } from 'lucide-react';
+import { Settings, TrendingUp, Fuel, FileText, Shield, User2, History } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import ExpenseTracker from './ExpenseTracker';
 import EarningsReport from './EarningsReport';
@@ -9,7 +9,7 @@ import { useAuth } from '../features/auth/useAuth';
 import { getDriverProfile, updateDriverProfile } from '../features/profile/profile.service';
 import { useToast } from '../shared/ui/useToast';
 
-type ActiveTab = 'settings' | 'earnings' | 'profile';
+type ActiveTab = 'settings' | 'earnings' | 'profile' | 'history';
 type EditableProfileField = ProfileEditableField;
 
 interface ProfileViewProps {
@@ -23,7 +23,7 @@ interface ProfileViewProps {
 export default function ProfileView({ settings, onUpdateSettings, expenses, onAddExpense, trips }: ProfileViewProps) {
   const { user } = useAuth();
   const { notify } = useToast();
-  const [activeTab, setActiveTab] = useState<ActiveTab>('settings');
+  const [activeTab, setActiveTab] = useState<ActiveTab>('history');
   const [editMode, setEditMode] = useState(false);
   const [tempSettings, setTempSettings] = useState(settings);
   const [userProfile, setUserProfile] = useState<Profile | null>(null);
@@ -150,9 +150,9 @@ export default function ProfileView({ settings, onUpdateSettings, expenses, onAd
       </section>
 
       <div className="overflow-hidden rounded-3xl border border-white/60 bg-white/60 shadow-2xl shadow-slate-900/10 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/65">
-        <div className="flex gap-2 overflow-x-auto border-b border-slate-200/70 p-2 scrollbar-hide dark:border-white/10">
+        <div aria-label="Secciones del perfil" className="grid grid-cols-2 gap-2 border-b border-slate-200/70 p-2 dark:border-white/10 sm:grid-cols-4">
           <button
-            onClick={() => setActiveTab('settings')}
+            onClick={() => setActiveTab('settings')} aria-pressed={activeTab === 'settings'}
             className={`flex min-h-[48px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-3 text-sm font-bold transition-all duration-200 sm:gap-2 sm:px-6 sm:text-base ${
               activeTab === 'settings'
                 ? 'bg-slate-950 text-white shadow-md dark:bg-white dark:text-slate-950'
@@ -160,11 +160,11 @@ export default function ProfileView({ settings, onUpdateSettings, expenses, onAd
             }`}
           >
             <Settings className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-            <span className="hidden xs:inline sm:inline">Configuración</span>
-            <span className="xs:hidden">Config</span>
+            <span className="hidden sm:inline">Configuración</span>
+            <span className="sm:hidden">Config</span>
           </button>
           <button
-            onClick={() => setActiveTab('earnings')}
+            onClick={() => setActiveTab('earnings')} aria-pressed={activeTab === 'earnings'}
             className={`flex min-h-[48px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-3 text-sm font-bold transition-all duration-200 sm:gap-2 sm:px-6 sm:text-base ${
               activeTab === 'earnings'
                 ? 'bg-slate-950 text-white shadow-md dark:bg-white dark:text-slate-950'
@@ -175,7 +175,7 @@ export default function ProfileView({ settings, onUpdateSettings, expenses, onAd
             Ganancias
           </button>
           <button
-            onClick={() => setActiveTab('profile')}
+            onClick={() => setActiveTab('profile')} aria-pressed={activeTab === 'profile'}
             className={`flex min-h-[48px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 py-3 text-sm font-bold transition-all duration-200 sm:gap-2 sm:px-6 sm:text-base ${
               activeTab === 'profile'
                 ? 'bg-slate-950 text-white shadow-md dark:bg-white dark:text-slate-950'
@@ -183,7 +183,13 @@ export default function ProfileView({ settings, onUpdateSettings, expenses, onAd
             }`}
           >
             <User2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-            Perfil
+            Datos
+          </button>
+          <button type="button" onClick={() => setActiveTab('history')} aria-pressed={activeTab === 'history'}
+            className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-2 py-3 text-sm font-bold sm:text-base ${activeTab === 'history'
+              ? 'bg-slate-950 text-white shadow-md dark:bg-white dark:text-slate-950'
+              : 'text-slate-500 hover:bg-white/70 dark:text-slate-400 dark:hover:bg-white/10'}`}>
+            <History aria-hidden className="h-4 w-4 shrink-0" /> Historial
           </button>
         </div>
 
@@ -326,6 +332,8 @@ export default function ProfileView({ settings, onUpdateSettings, expenses, onAd
             </div>
           )}
 
+          {activeTab === 'history' && <ProfileDashboard trips={trips} />}
+
           {activeTab === 'earnings' && <EarningsReport expenses={expenses} settings={settings} />}
 
           {activeTab === 'profile' && (
@@ -336,9 +344,6 @@ export default function ProfileView({ settings, onUpdateSettings, expenses, onAd
                 ) : (
                   <p className="text-gray-500 text-sm">No encontramos información de perfil todavía.</p>
                 )}
-              </div>
-              <div>
-                <ProfileDashboard trips={trips} />
               </div>
             </div>
           )}

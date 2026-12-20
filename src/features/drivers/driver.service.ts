@@ -25,6 +25,8 @@ export type CustomerTripRequest = {
   passengerName: string;
   pickup: string;
   destination: string;
+  pickupRef?: string;
+  destinationRef?: string;
   phone?: string;
   preferredTime?: string;
 };
@@ -71,7 +73,7 @@ export async function getLastCustomerTrip(customerId: string, tripId?: number): 
 }
 
 export async function requestCustomerTrip(request: CustomerTripRequest) {
-  const { data, error } = await clientSupaBase.rpc('request_trip', {
+  const args = {
     p_customer_id: request.customerId,
     p_owner_id: request.ownerId,
     p_name: request.passengerName.trim(),
@@ -79,7 +81,11 @@ export async function requestCustomerTrip(request: CustomerTripRequest) {
     p_destination: request.destination.trim(),
     p_passenger_phone: request.phone?.trim() || undefined,
     p_preferred_time: request.preferredTime?.trim() || undefined,
-  }).single();
+  };
+  const query = request.pickupRef || request.destinationRef
+    ? clientSupaBase.rpc('request_trip_with_places', { ...args, p_pickup_ref: request.pickupRef, p_destination_ref: request.destinationRef })
+    : clientSupaBase.rpc('request_trip', args);
+  const { data, error } = await query.single();
   if (error?.code === 'PT409') throw new Error('Ya tenés una reserva activa. Revisala antes de enviar otra.');
   if (error?.code === 'PT429') throw new Error('Demasiadas solicitudes. Espera unos minutos.');
   if (error?.code === '22023') throw new Error('Revisá los datos, el horario permitido y la disponibilidad del conductor.');
@@ -99,4 +105,12 @@ export function subscribeToCustomerTrip(id: number, onChange: () => void, onStat
     .on('postgres_changes', { event: '*', schema: 'public', table: 'taxi_trip_activity', filter: `trip_id=eq.${id}` }, onChange)
     .subscribe(status => onState(status === 'SUBSCRIBED'));
   return () => { void clientSupaBase.removeChannel(channel); };
+}
+
+export async function getCustomerTripDetails(customerId: string, tripId: number, signal: AbortSignal) {
+  const { data, error } = await clientSupaBase.rpc('taxi_customer_trip_details', {
+    p_customer_id: customerId, p_trip_id: tripId,
+  }).abortSignal(signal).maybeSingle();
+  if (error) throw error;
+  return data;
 }

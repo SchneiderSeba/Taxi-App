@@ -4,9 +4,9 @@ import { Loader2, Send } from 'lucide-react';
 import type { TripRequestForm } from '../features/customer/useCustomerReservation';
 import { usePlacesLibrary, usePlacesSuggestions } from '../features/customer/usePlacesSuggestions';
 
-function AddressField({ id, label, value, placeholder, library, onChange }: {
+function AddressField({ id, label, value, placeholder, library, onChange, onSelect }: {
   id: string; label: string; value: string; placeholder: string;
-  library: google.maps.PlacesLibrary | null; onChange: (value: string) => void;
+  library: google.maps.PlacesLibrary | null; onChange: (value: string) => void; onSelect: (text: string, ref: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const suggestions = usePlacesSuggestions(value, open, library);
@@ -26,10 +26,10 @@ function AddressField({ id, label, value, placeholder, library, onChange }: {
       className="mt-1 min-h-11 w-full rounded-xl border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 dark:border-gray-700 dark:bg-gray-800 sm:text-base" />
     {suggestions.length > 0 && <ul aria-label={`Sugerencias: ${label}`} className="absolute z-50 mt-2 max-h-56 w-full overflow-y-auto rounded-xl border bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
       {suggestions.map(({ placePrediction }, index) => {
-        const address = placePrediction?.text.text;
-        if (!address) return null;
+        if (!placePrediction) return null;
+        const address = placePrediction.text.text;
         return <li key={placePrediction.placeId || index}><button type="button" className="w-full border-b px-3 py-3 text-left text-sm hover:bg-emerald-50 focus-visible:bg-emerald-50 dark:border-gray-700 dark:hover:bg-emerald-900 dark:focus-visible:bg-emerald-900"
-          onClick={() => { onChange(address); document.getElementById(id)?.focus(); setOpen(false); }}>
+          onClick={() => { onSelect(address, placePrediction.placeId); document.getElementById(id)?.focus(); setOpen(false); }}>
           {address}
         </button></li>;
       })}
@@ -40,13 +40,14 @@ function AddressField({ id, label, value, placeholder, library, onChange }: {
 interface NewTripFormProps extends TripRequestForm {
   handleSubmitRequest: (event: FormEvent) => void;
   handleChange: (field: keyof TripRequestForm, value: string) => void;
+  onSelectPlace: (field: 'pickup' | 'destination', text: string, ref: string) => void;
   formError: string | null;
   onClose: () => void;
   submitting: boolean;
 }
 
 export function NewTripForm({
-  handleSubmitRequest, handleChange, passengerName, pickup, destination, phone,
+  handleSubmitRequest, handleChange, onSelectPlace, passengerName, pickup, destination, phone,
   preferredTime, formError, onClose, submitting,
 }: NewTripFormProps) {
   const { library, error: placesError } = usePlacesLibrary();
@@ -70,9 +71,11 @@ export function NewTripForm({
       </div>
 
       <AddressField id="pickup" label="Punto de partida *" value={pickup} placeholder="Dirección exacta"
-        library={library} onChange={value => handleChange('pickup', value)} />
+        library={library} onChange={value => handleChange('pickup', value)}
+        onSelect={(text, ref) => onSelectPlace('pickup', text, ref)} />
       <AddressField id="destination" label="Destino *" value={destination} placeholder="Ciudad o dirección"
-        library={library} onChange={value => handleChange('destination', value)} />
+        library={library} onChange={value => handleChange('destination', value)}
+        onSelect={(text, ref) => onSelectPlace('destination', text, ref)} />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
         <div>
