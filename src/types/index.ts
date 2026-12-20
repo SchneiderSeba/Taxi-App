@@ -6,6 +6,7 @@ export interface Trip {
   name: string;
   address?: string; // Solo para compatibilidad del frontend, no se usa en BD
   price?: number;
+  price_currency?: string;
   done: TripStatus;
   date?: string;
   created_at?: string;

@@ -19,6 +19,8 @@
 
 No habilitar pagos reales hasta pasar un recorrido sandbox completo. Si se implementa GPS, informar cuándo se comparte, permitir parar, definir borrado y retención, y excluir coordenadas, teléfonos y tokens de logs y analítica. Preparar una demo separada con datos ficticios. El mismo aislamiento vale para suscripciones en vivo, no sólo para consultas HTTP.
 
+**Implementación del punto 1:** [reservas](src/features/trips/README.md), [confirmación de pagos](src/features/payments/README.md) y [permisos y conciliación del webhook](supabase/functions/README.md). Se cubren autenticación, aislamiento, límites, transiciones y verificación del cobro en código y pruebas locales. La activación en staging con credenciales sandbox y la verificación con el proveedor siguen siendo puertas de salida; no se habilita el cobro real. El GPS y su política de retención no se incorporan en este punto.
+
 ## 2. Integridad de los datos y lógica del negocio
 
 | Prioridad | Evidencia | Cambio verificable |

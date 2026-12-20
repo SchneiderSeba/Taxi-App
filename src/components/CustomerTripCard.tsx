@@ -1,13 +1,15 @@
+import { Link } from 'react-router-dom';
 import { CheckCircle, Clock, DollarSign } from 'lucide-react';
 import type { RequestStatusCard } from './CustomerView';
 import { MercadoPagoButton } from '../features/payments/components/MercadoPagoButton';
 import GoogleMainMap from './Maps/GoogleMainMap';
 interface CustomerTripCardProps {
   lastRequest: RequestStatusCard;
+  canPay: boolean;
 }
 
 
-export default function CustomerTripCard({ lastRequest }: CustomerTripCardProps) {
+export default function CustomerTripCard({ lastRequest, canPay }: CustomerTripCardProps) {
   return (
 
     <>
@@ -40,14 +42,18 @@ export default function CustomerTripCard({ lastRequest }: CustomerTripCardProps)
                         </span>
                         <span className="inline-flex items-center gap-0.5 sm:gap-1 text-emerald-600 dark:text-emerald-300 font-semibold text-sm sm:text-base min-h-[44px]">
                         <DollarSign className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
-                        {lastRequest.price?.toFixed(2)}
+                        {lastRequest.currency ?? ""} {lastRequest.price?.toFixed(2)}
                         </span>
-                        <>
-                            <MercadoPagoButton
-                              tripId={lastRequest.tripId}
-                              clientId={lastRequest.customerId}
-                            />
-                        </>
+                        {canPay && lastRequest.currency === 'ARS' && (lastRequest.price ?? 0) > 0 ? (
+                            <>
+                                <MercadoPagoButton tripId={lastRequest.tripId} />
+                                <Link className="text-sm underline" to={`/payment?trip=${lastRequest.tripId}`}>Estado del pago</Link>
+                            </>
+                        ) : (
+                            <span className="text-sm text-slate-700 dark:text-slate-300">
+                                {canPay ? 'Consultá la tarifa con el conductor.' : 'Las reservas como invitado no admiten pago en línea.'}
+                            </span>
+                        )}
                     </>
                     )}
 
@@ -74,7 +80,7 @@ export default function CustomerTripCard({ lastRequest }: CustomerTripCardProps)
                     </div>
                 </div>
                 <p className="text-xs sm:text-sm text-gray-800 dark:text-gray-400">
-                    Última actualización: {new Date(lastRequest.createdAt).toLocaleString()}.
+                    Solicitud enviada: {new Date(lastRequest.createdAt).toLocaleString()}.
                     {lastRequest.status === 'pending' && ' Te avisaremos cuando el conductor confirme o rechace la solicitud.'}
                     {lastRequest.status === 'completed' && ' ¡Tu viaje ha sido aceptado! El conductor se pondrá en contacto contigo.'}
                     {lastRequest.status === 'cancelled' && ' Lo sentimos, tu solicitud fue rechazada. Puedes intentar con otro conductor.'}

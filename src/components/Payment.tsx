@@ -1,107 +1,69 @@
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { getPaymentResult, type PaymentResult } from "../features/payments/payment.service";
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../features/auth/useAuth';
+import { getPaymentResult, type PaymentResult } from '../features/payments/payment.service';
+
+const labels: Record<string, string> = {
+  approved: 'Pago aprobado', pending: 'Pago pendiente', in_process: 'Pago pendiente',
+  authorized: 'Pago autorizado, pendiente de confirmación', rejected: 'Pago rechazado',
+  cancelled: 'Pago cancelado', refunded: 'Pago reembolsado', partially_refunded: 'Pago reembolsado parcialmente',
+  charged_back: 'Pago con contracargo', in_mediation: 'Pago en disputa', review: 'Pago en revisión',
+};
 
 export const Payment = () => {
-  const [searchParams] = useSearchParams();
-  const [status, setStatus] = useState<string | null>(null);
-  const [paymentId, setPaymentId] = useState<string | null>(null);
-  const [dbPayment, setDbPayment] = useState<PaymentResult | null>(null);
-  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [search] = useSearchParams();
+  const rawTrip = search.get('trip');
+  const tripId = rawTrip && /^[1-9]\d{0,15}$/.test(rawTrip) && Number.isSafeInteger(Number(rawTrip)) ? Number(rawTrip) : null;
+  const { accountType, isInitializing, user } = useAuth();
+  const scope = !isInitializing && accountType === 'customer' && user && tripId ? `${user.id}:${tripId}` : null;
+  const [refresh, setRefresh] = useState(0);
+  const [snapshot, setSnapshot] = useState<{ scope: string; version: number; result: PaymentResult | null; failed?: boolean } | null>(null);
+  const visible = snapshot?.scope === scope && snapshot?.version === refresh ? snapshot : null;
 
   useEffect(() => {
-    if (paymentId) {
-      void getPaymentResult(paymentId)
-        .then(setDbPayment)
-        .catch(() => setPaymentError('No pudimos consultar el detalle del pago.'));
+    if (!scope || !tripId) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    let checks = 0;
+    async function check(id: number, currentScope: string) {
+      try {
+        const result = await getPaymentResult(id);
+        if (!active) return;
+        setSnapshot({ scope: currentScope, version: refresh, result });
+        if (['verifying','pending','in_process','authorized'].includes(result?.status ?? '') && ++checks < 8)
+          timer = setTimeout(() => { void check(id, currentScope); }, 3000);
+      } catch {
+        if (active) setSnapshot({ scope: currentScope, version: refresh, result: null, failed: true });
+      }
     }
-  }, [paymentId]);
+    void check(tripId, scope);
+    return () => { active = false; clearTimeout(timer); };
+  }, [scope, tripId, refresh]);
 
-  useEffect(() => {
-    const statusParam = searchParams.get("status");
-    const idParam = searchParams.get("payment_id");
-
-    setStatus(statusParam);
-    setPaymentId(idParam);
-  }, [searchParams]);
-
-  const badge = useMemo(() => {
-    switch (status) {
-      case "approved":
-      case "success":
-        return {
-          label: "Pago aprobado",
-          className: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200",
-        };
-      case "pending":
-        return {
-          label: "Pago pendiente",
-          className: "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200",
-        };
-      case "failure":
-      case "rejected":
-        return {
-          label: "Pago rechazado",
-          className: "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200",
-        };
-      default:
-        return {
-          label: "Procesando",
-          className: "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200",
-        };
-    }
-  }, [status]);
+  const result = visible?.result;
+  const message = isInitializing ? 'Restaurando tu sesión…'
+    : !tripId ? 'Abre el estado del pago desde tu reserva.'
+    : !scope ? 'Inicia sesión con la cuenta que solicitó el viaje.'
+    : visible?.failed ? 'No pudimos verificar el pago. No vuelvas a pagar hasta consultar su estado.'
+    : visible && !result ? 'No hay un pago disponible para esta cuenta y reserva.'
+    : labels[result?.status ?? ''] ?? 'Verificando el pago…';
+  const money = (amount: number) => new Intl.NumberFormat('es-AR', {
+    style: 'currency', currency: 'ARS', currencyDisplay: 'code',
+  }).format(amount);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
-        <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6">
-          <div className="flex items-center justify-between gap-3 flex-wrap">
-            <div>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Resultado del pago</p>
-              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">Mercado Pago</h1>
-            </div>
-            <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold ${badge.className}`}>
-              {badge.label}
-            </span>
-          </div>
-
-          {!status && (
-            <div className="text-sm text-gray-600 dark:text-gray-300">Procesando pago...</div>
-          )}
-
-          {paymentError && (
-            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">
-              {paymentError}
-            </div>
-          )}
-
-          {status && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-800">
-                <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Estado</p>
-                <p className="text-lg font-semibold text-gray-900 dark:text-white">{badge.label}</p>
-              </div>
-
-              <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-800">
-                <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">ID de pago</p>
-                <p className="text-lg font-semibold text-gray-900 dark:text-white">{paymentId ?? "-"}</p>
-              </div>
-            </div>
-          )}
-
-          {dbPayment && (
-            <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-4 border border-gray-200 dark:border-gray-800 space-y-2">
-              <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">Detalle en base de datos</p>
-              <div className="text-sm text-gray-900 dark:text-gray-100 break-all">
-                <div className="flex justify-between"><span className="text-gray-500 dark:text-gray-400">Monto:</span><span className="font-semibold">${dbPayment.amount ?? "-"}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500 dark:text-gray-400">Estado:</span><span className="font-semibold capitalize">{dbPayment.status ?? "-"}</span></div>
-                <div className="flex justify-between"><span className="text-gray-500 dark:text-gray-400">mp_payment_id:</span><span className="font-semibold">{dbPayment.mp_payment_id ?? "-"}</span></div>
-              </div>
-            </div>
-          )}
+    <main className="min-h-screen bg-gray-50 px-4 py-10 dark:bg-gray-950">
+      <section className="mx-auto max-w-2xl space-y-5 rounded-2xl border bg-white p-6 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-100">
+        <h1 className="text-2xl font-bold">Resultado del pago</h1>
+        <p role="status">{message}</p>
+        {result && <p>Importe de la reserva: {money(result.amount)}.</p>}
+        {result && result.refunded_amount > 0 && <p>Importe reembolsado: {money(result.refunded_amount)}.</p>}
+        <div className="flex flex-wrap gap-4">
+          {scope && <button className="underline" type="button" onClick={() => setRefresh(previous => previous + 1)}>Volver a consultar</button>}
+          {!isInitializing && !user && tripId && <Link className="underline" to="/customer/login">Iniciar sesión</Link>}
+          <Link className="underline" to="/customer">Volver a mis solicitudes</Link>
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 };

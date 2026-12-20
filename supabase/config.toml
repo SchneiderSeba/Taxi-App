@@ -1,5 +1,6 @@
 project_id = "taxi-app"
 
+# This function validates the interactive user via Supabase Auth before privileged access.
 [functions.create-preference-mp]
 verify_jwt = false
 

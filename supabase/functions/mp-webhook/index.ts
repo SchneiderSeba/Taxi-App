@@ -1,50 +1,39 @@
-import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.84.0';
+import { parseProviderPayment, verifyPaymentNotification } from '../_shared/payments.ts';
 
 Deno.serve(async (request) => {
-  if (request.method !== 'POST') return new Response('Method Not Allowed', { status: 405 });
+  if (request.method !== 'POST') return new Response(null, { status: 405 });
+  const secret = Deno.env.get('MP_WEBHOOK_SECRET');
+  const collector = Deno.env.get('MP_COLLECTOR_ID');
+  const mpToken = Deno.env.get('MP_ACCESS_TOKEN');
+  const supabaseUrl = Deno.env.get('SUPABASE_URL');
+  const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  const mode = Deno.env.get('MP_MODE');
+  if (!secret || !collector || !mpToken || !supabaseUrl || !serviceKey || (mode !== 'test' && mode !== 'live'))
+    return new Response(null, { status: 503 });
 
   try {
-    const url = new URL(request.url);
-    const body = await request.json().catch(() => ({}));
-    const paymentId = url.searchParams.get('data.id') ?? url.searchParams.get('id') ?? body?.data?.id;
-    if (!paymentId) return new Response('ok');
-
-    const accessToken = Deno.env.get('MP_ACCESS_TOKEN');
-    const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-    if (!accessToken || !supabaseUrl || !serviceRoleKey) {
-      return new Response('Function not configured', { status: 500 });
-    }
-
-    const paymentResponse = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
+    const paymentId = await verifyPaymentNotification(request, secret);
+    if (!paymentId) return new Response(null, { status: 401 });
+    const topic = new URL(request.url).searchParams.get('type');
+    if (topic && topic !== 'payment') return new Response(null, { status: 204 });
+    const response = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
+      headers: { Authorization: `Bearer ${mpToken}` },
+      signal: AbortSignal.timeout(8_000),
     });
-    if (!paymentResponse.ok) return new Response('Payment lookup failed', { status: 502 });
-
-    const payment = await paymentResponse.json();
-    const tripId = Number(payment.external_reference ?? payment.metadata?.trip_id);
-    const supabase = createClient(supabaseUrl, serviceRoleKey);
-
-    const { error } = await supabase.from('payments').upsert({
-      trip_id: Number.isFinite(tripId) ? tripId : null,
-      owner_id: payment.metadata?.owner_id ?? null,
-      customer_id: payment.metadata?.customer_id ?? null,
-      mp_payment_id: String(payment.id),
-      amount: payment.transaction_amount ?? null,
-      status: payment.status ?? null,
-      raw_query: payment,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'mp_payment_id' });
-
-    if (error) {
-      console.error('Payment persistence failed', error);
-      return new Response('Database error', { status: 500 });
+    if (!response.ok) return new Response(null, { status: 502 });
+    const payment = parseProviderPayment(await response.json(), paymentId, collector, mode === 'live');
+    if (!payment) {
+      console.warn('payment_unmatched_provider_payload');
+      return new Response(null, { status: 204 });
     }
-
-    return new Response('ok');
-  } catch (error) {
-    console.error('mp-webhook failed', error);
-    return new Response('Bad Request', { status: 400 });
+    const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data, error } = await supabase.rpc('record_trip_payment', payment);
+    if (error) return new Response(null, { status: 503 });
+    if (data === 'review' || data === 'unmatched') console.warn('payment_needs_reconciliation', { outcome: data });
+    return new Response(null, { status: 204 });
+  } catch {
+    console.warn('payment_verification_unavailable');
+    return new Response(null, { status: 503 });
   }
 });

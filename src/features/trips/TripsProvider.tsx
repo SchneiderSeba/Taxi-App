@@ -47,7 +47,7 @@ export function TripsProvider({ children }: { children: ReactNode }) {
 
   const updateTrip = useCallback(async (id: number, done: TripStatus, price?: number) => {
     if (!user || accountType !== 'driver') throw new Error('La sesión de conductor ya no está disponible.');
-    const updated = await updateDriverTrip(user.id, id, { done, price });
+    const updated = await updateDriverTrip(id, { done, price });
     setTrips((current) => current.map((trip) => trip.id === id ? updated : trip));
   }, [accountType, user]);
 

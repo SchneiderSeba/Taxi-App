@@ -9,9 +9,8 @@ export type CustomerTrip = {
   preferredTime?: string;
   createdAt: string;
   status: TripStatus;
-  customerId: string;
-  ownerId: string;
   price?: number;
+  currency?: string;
   driverAvailable?: boolean;
 };
 
@@ -57,8 +56,7 @@ export async function getLastCustomerTrip(customerId: string): Promise<CustomerT
     preferredTime: data.preferred_time || 'N/D',
     createdAt: data.created_at,
     status: data.done,
-    customerId,
-    ownerId: data.owner_id,
+    currency: data.price_currency ?? undefined,
     price: data.price ?? undefined,
     driverAvailable: data.driver_available ?? false,
   };
@@ -74,7 +72,9 @@ export async function requestCustomerTrip(request: CustomerTripRequest) {
     p_passenger_phone: request.phone?.trim() || undefined,
     p_preferred_time: request.preferredTime?.trim() || undefined,
   }).single();
-  if (error) throw error;
+  if (error?.code === 'PT429') throw new Error('Demasiadas solicitudes. Espera unos minutos.');
+  if (error?.code === '22023') throw new Error('Revisa los datos: el conductor puede no estar disponible.');
+  if (error) throw new Error('No pudimos enviar la solicitud. Intenta nuevamente.');
   return data;
 }
 

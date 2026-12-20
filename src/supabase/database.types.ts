@@ -138,13 +138,14 @@ export type Database = {
           pickup: string | null;
           preferred_time: string | null;
           price: number | null;
+          price_currency: string | null;
         };
         Insert: {
           address?: string | null;
           created_at?: string;
           customer_id?: string | null;
           destination?: string | null;
-          done: string;
+          done?: string;
           done_by_customer?: boolean | null;
           id?: number;
           name: string;
@@ -153,6 +154,7 @@ export type Database = {
           pickup?: string | null;
           preferred_time?: string | null;
           price?: number | null;
+          price_currency?: string | null;
         };
         Update: {
           address?: string | null;
@@ -168,6 +170,7 @@ export type Database = {
           pickup?: string | null;
           preferred_time?: string | null;
           price?: number | null;
+          price_currency?: string | null;
         };
         Relationships: [];
       };
@@ -243,13 +246,13 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
-      get_payment_result: {
-        Args: { p_payment_id: string };
-        Returns: {
-          amount: number;
-          mp_payment_id: string;
-          status: string;
-        }[];
+      get_trip_payment: {
+        Args: { p_trip_id: number };
+        Returns: { amount: number; status: string; currency: string; refunded_amount: number }[];
+      };
+      transition_driver_trip: {
+        Args: { p_trip_id: number; p_status: string; p_price?: number };
+        Returns: Database['public']['Tables']['Trips']['Row'][];
       };
       get_customer_last_trip: {
         Args: { p_customer_id: string };
@@ -263,6 +266,7 @@ export type Database = {
           pickup: string;
           preferred_time: string;
           price: number;
+          price_currency: string | null;
           trip_id: number;
         }[];
       };

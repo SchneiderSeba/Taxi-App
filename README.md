@@ -223,6 +223,12 @@ la Data API directamente; RLS continúa controlando las filas visibles. La tabla
 
 ---
 
+## Seguridad del MVP: reservas y cobros
+
+- Las solicitudes de cuenta e invitado se validan y limitan en el servidor. El seguimiento de una solicitud de invitado dura 24 horas desde el mismo navegador. El checkout en línea requiere una cuenta de pasajero y una nueva tarifa confirmada en ARS.
+- Ver [viajes y reservas](src/features/trips/README.md), [pagos del pasajero](src/features/payments/README.md), [configuración de Edge Functions](supabase/functions/README.md) y [revisión del MVP](REVISION_MVP.md).
+- Las pruebas SQL en `supabase/tests/mvp-security.sql` necesitan una base desechable con todas las migraciones aplicadas (`psql -v ON_ERROR_STOP=1 -f supabase/tests/mvp-security.sql`). Las pruebas Deno no necesitan credenciales ni hacen cobros.
+
 ## 🧮 Funcionalidades técnicas destacadas
 
 ### Sistema de Viajes

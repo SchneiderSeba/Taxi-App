@@ -1,7 +1,19 @@
-alter table public."Trips"
-  alter column customer_id type text using customer_id::text,
-  alter column passenger_phone type text using passenger_phone::text,
-  alter column preferred_time type text using preferred_time::text;
+-- The baseline already uses text. Recasting it as text still trips PostgreSQL's
+-- policy dependency checks on a clean replay, so only convert genuinely old types.
+do $$
+declare field_name text;
+begin
+  foreach field_name in array array['customer_id','passenger_phone','preferred_time'] loop
+    if exists (
+      select 1 from pg_attribute where attrelid = 'public."Trips"'::regclass
+        and attname = field_name and not attisdropped and atttypid <> 'text'::regtype
+    ) then
+      execute format('alter table public."Trips" alter column %I type text using %I::text',
+        field_name, field_name);
+    end if;
+  end loop;
+end;
+$$;
 
 create or replace function public.request_trip(
   p_customer_id text,

@@ -47,7 +47,7 @@ const TripCard: FC<TripCardProps> = ({ trip, onUpdateStatus }) => {
   const StatusIcon = config.icon;
 
   const priceLabel = typeof trip.price === 'number'
-    ? `$${trip.price.toFixed(2)}`
+    ? `${trip.price_currency ?? "$"} ${trip.price.toFixed(2)}`
     : 'Sin tarifa registrada';
 
   const updateStatus = async (id: number, done: Trip['done']) => {
@@ -127,6 +127,7 @@ const TripCard: FC<TripCardProps> = ({ trip, onUpdateStatus }) => {
             <>
               <button
                 onClick={handleApproveClick}
+                disabled={updating}
                 className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-emerald-700 dark:bg-emerald-800 dark:hover:bg-emerald-900 transition-all duration-200"
               >
                 <CheckCircle className="w-4 h-4" />
@@ -163,7 +164,7 @@ const TripCard: FC<TripCardProps> = ({ trip, onUpdateStatus }) => {
 
             <div className="mb-6">
               <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">
-                Precio del viaje (USD)
+                Precio del viaje (ARS)
               </label>
               <div className="relative">
                 <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />

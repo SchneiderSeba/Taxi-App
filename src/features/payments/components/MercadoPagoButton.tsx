@@ -5,17 +5,16 @@ import { useToast } from '../../../shared/ui/useToast';
 
 type MercadoPagoButtonProps = {
   tripId: number;
-  clientId: string;
 };
 
-export function MercadoPagoButton({ tripId, clientId }: MercadoPagoButtonProps) {
+export function MercadoPagoButton({ tripId }: MercadoPagoButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
   const { notify } = useToast();
 
   const handlePayment = async () => {
     setIsLoading(true);
     try {
-      const checkoutUrl = await createPaymentPreference(tripId, clientId);
+      const checkoutUrl = await createPaymentPreference(tripId);
       window.location.assign(checkoutUrl);
     } catch (error) {
       notify(error instanceof Error ? error.message : 'No pudimos iniciar el pago.', 'error');

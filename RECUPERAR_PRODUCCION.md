@@ -7,8 +7,7 @@ base de datos, Realtime y las Edge Functions dependían de ese proyecto.
 ## 1. Crear un proyecto Supabase nuevo
 
 1. Crear un proyecto en Supabase.
-2. Abrir **SQL Editor** y ejecutar
-   `supabase/migrations/202609230001_initial_schema.sql`.
+2. Aplicar **todas** las migraciones versionadas de `supabase/migrations/`, como describe el [README](README.md). Ensayar primero en un proyecto de prueba.
 3. Guardar la URL del proyecto y la clave pública `anon`.
 
 Si no existe un backup del proyecto anterior, sus usuarios y datos no se
@@ -30,10 +29,12 @@ Con Supabase CLI autenticado y vinculado al proyecto nuevo:
 
 ```bash
 supabase link --project-ref NUEVO_PROJECT_REF
-supabase secrets set MP_ACCESS_TOKEN=... APP_URL=https://taxi-app-production.up.railway.app
+supabase secrets set --env-file RUTA_A_ARCHIVO_LOCAL_NO_VERSIONADO
 supabase functions deploy create-preference-mp
 supabase functions deploy mp-webhook
 ```
+
+Ver [variables y puesta en marcha de pagos](supabase/functions/README.md). Dejar deshabilitada la creación de checkout hasta completar la prueba en sandbox.
 
 Las funciones usan automáticamente `SUPABASE_URL` y
 `SUPABASE_SERVICE_ROLE_KEY`. No exponer esas variables en Vite ni Railway.
@@ -67,4 +68,4 @@ suficiente; Railway debe ejecutar un despliegue nuevo.
 2. Entrar con Google y completar el perfil del conductor.
 3. Solicitar un viaje desde otro navegador.
 4. Aceptarlo y asignar precio desde la cuenta del conductor.
-5. Iniciar un pago de prueba y comprobar la fila creada en `payments`.
+5. En staging, iniciar un pago sandbox con una cuenta de pasajero y verificar el estado desde el viaje después del webhook. No hacer cobros reales durante una prueba de recuperación.

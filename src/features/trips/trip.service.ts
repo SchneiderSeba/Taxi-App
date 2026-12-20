@@ -1,5 +1,5 @@
 import { clientSupaBase } from '../../supabase/client';
-import type { TablesInsert, TablesUpdate } from '../../supabase/database.types';
+import type { TablesInsert } from '../../supabase/database.types';
 import { parseTripRow } from '../../shared/lib/domainParsers';
 import type { Trip, TripStatus } from '../../types';
 
@@ -20,7 +20,6 @@ export async function createDriverTrip(ownerId: string, trip: NewDriverTrip): Pr
     owner_id: ownerId,
     name: trip.name,
     price: trip.price ?? null,
-    done: trip.done ?? 'pending',
     address: trip.address ?? null,
     pickup: trip.pickup ?? null,
     destination: trip.destination ?? null,
@@ -31,21 +30,14 @@ export async function createDriverTrip(ownerId: string, trip: NewDriverTrip): Pr
 }
 
 export async function updateDriverTrip(
-  ownerId: string,
   id: number,
   changes: { done: TripStatus; price?: number },
 ): Promise<Trip> {
-  const update: TablesUpdate<'Trips'> = {
-    done: changes.done,
-    ...(changes.price === undefined ? {} : { price: changes.price }),
-  };
-  const { data, error } = await clientSupaBase
-    .from('Trips')
-    .update(update)
-    .eq('id', id)
-    .eq('owner_id', ownerId)
-    .select()
-    .single();
+  const { data, error } = await clientSupaBase.rpc('transition_driver_trip', {
+    p_trip_id: id,
+    p_status: changes.done,
+    ...(changes.price === undefined ? {} : { p_price: changes.price }),
+  }).single();
   if (error) throw error;
   return parseTripRow(data);
 }

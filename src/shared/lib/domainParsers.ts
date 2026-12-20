@@ -15,6 +15,7 @@ export function parseTripRow(row: Tables<'Trips'>): Trip {
     done: row.done as TripStatus,
     address: row.address ?? undefined,
     price: row.price ?? undefined,
+    price_currency: row.price_currency ?? undefined,
     created_at: row.created_at,
     customer_id: row.customer_id ?? undefined,
     pickup: row.pickup ?? undefined,

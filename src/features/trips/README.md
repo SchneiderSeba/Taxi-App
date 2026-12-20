@@ -1,0 +1,5 @@
+# Taxi-App · Viajes y reservas
+
+Los conductores conservan el alta de viajes manuales. La aceptación y el rechazo pasan por una transición atómica en la base que valida rol, asignación, estado y tarifa. El estado interno legado `completed` todavía significa «aceptado»: separar aceptación de finalización sigue siendo un cambio del punto 2 de la revisión. Las nuevas tarifas de reservas de pasajeros se registran en ARS; no se convierte ni se presume la moneda de tarifas existentes.
+
+La cuenta de pasajero se comprueba por sesión del servidor. Como invitado podés reservar y consultar la última solicitud durante 24 horas desde el mismo navegador; no se vinculan automáticamente los datos de la credencial antigua ni se borran reservas. El servidor guarda sólo una huella de la credencial aleatoria y no la coloca en URLs. Ante demasiadas reservas, se limita por identidad y conductor; un doble envío idéntico dentro de un minuto recupera la solicitud pendiente. El seguimiento GPS no forma parte de este cambio y no se expone a invitados.

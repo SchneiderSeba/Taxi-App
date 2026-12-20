@@ -27,13 +27,14 @@ import {
 } from '../features/drivers/driver.service';
 import { useAuth } from '../features/auth/useAuth';
 import { getCustomerProfile, type CustomerProfile } from '../features/customer/customer-profile.service';
+import { getGuestCredential } from '../features/customer/guest-session';
+
 export interface TripRequestForm {
   passengerName: string;
   pickup?: string;
   destination?: string;
   phone?: string;
   preferredTime?: string;
-  customerId: string;
 }
 
 export type RequestStatusCard = CustomerTrip;
@@ -44,13 +45,11 @@ const initialFormState: TripRequestForm = {
   destination: '',
   phone: '',
   preferredTime: '',
-  customerId: '' // Se completa con el identificador persistido del cliente.
 };
 
-const CUSTOMER_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const CustomerView = () => {
-  const { accountType, isAuthenticated, user } = useAuth();
+  const { accountType, isAuthenticated, isInitializing, user } = useAuth();
   const [drivers, setDrivers] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
@@ -60,27 +59,16 @@ const CustomerView = () => {
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
-  const [lastRequest, setLastRequest] = useState<RequestStatusCard | null>(null);
+  const [scopedRequest, setScopedRequest] = useState<{ scope: string; trip: RequestStatusCard } | null>(null);
   const [darkMode, setDarkMode] = useState(false);
   const [customerProfile, setCustomerProfile] = useState<CustomerProfile | null>(null);
   
-// Generar un id unico para el Customer 
-  const [customerId, setCustomerId] = useState<string | null>(null);
-// Guardarlo customerId en localstorage
+  const [guestCredential, setGuestCredential] = useState<string | null>(null);
   useEffect(() => {
-    if (user && accountType === 'customer') {
-      setCustomerId(user.id);
-      return;
-    }
-    const storedCustomerId = localStorage.getItem('customerId');
-    if (!storedCustomerId || !CUSTOMER_ID_PATTERN.test(storedCustomerId)) {
-      const newCustomerId = crypto.randomUUID();
-      localStorage.setItem('customerId', newCustomerId);
-      setCustomerId(newCustomerId);
-    } else {
-      setCustomerId(storedCustomerId);
-    }
-  }, [accountType, user]);
+    if (!isInitializing && !user && !guestCredential) setGuestCredential(getGuestCredential());
+  }, [guestCredential, isInitializing, user]);
+  const customerId = isInitializing ? null : user ? (accountType === 'customer' ? user.id : null) : guestCredential;
+  const lastRequest = customerId && scopedRequest?.scope === customerId ? scopedRequest.trip : null;
 
   useEffect(() => {
     if (!user || accountType !== 'customer') {
@@ -93,17 +81,6 @@ const CustomerView = () => {
       .catch(() => { if (active) setCustomerProfile(null); });
     return () => { active = false; };
   }, [accountType, user]);
-
-  const loadLastRequest = useCallback(async (id: string) => {
-    try {
-      const request = await getLastCustomerTrip(id);
-      if (request) setLastRequest(request);
-      return request;
-    } catch (error) {
-      console.error('Error loading customer request', error);
-      return null;
-    }
-  }, []);
 
   const loadDrivers = useCallback(async () => {
     setLoading(true);
@@ -120,38 +97,34 @@ const CustomerView = () => {
     }
   }, []);
 
-  // Load last request when customerId is available
-  useEffect(() => {
-    if (customerId) loadLastRequest(customerId);
-  }, [customerId, loadLastRequest]);
-
-
   useEffect(() => {
     void loadDrivers();
-
     const interval = window.setInterval(() => { void loadDrivers(); }, 30_000);
-
-    return () => {
-      window.clearInterval(interval);
-    };
+    return () => window.clearInterval(interval);
   }, [loadDrivers]);
 
-  // Poll for trip status updates when there's an active request
   useEffect(() => {
     if (!customerId) return;
-
-    const pollTripStatus = async () => {
-      await loadLastRequest(customerId);
-    };
-
-    // Check immediately
-    pollTripStatus();
-
-    // Then poll every 10 seconds
-    const interval = setInterval(pollTripStatus, 10000);
-
-    return () => clearInterval(interval);
-  }, [customerId, loadLastRequest]);
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function refresh(id: string) {
+      try {
+        const trip = await getLastCustomerTrip(id);
+        if (active) setScopedRequest(current => {
+          if (!trip) return current?.scope === id && Date.now() - Date.parse(current.trip.createdAt) < 30_000 ? current : null;
+          if (current?.scope === id && current.trip.tripId > trip.tripId &&
+            Date.now() - Date.parse(current.trip.createdAt) < 30_000) return current;
+          return { scope: id, trip };
+        });
+      } catch {
+        // Keep the last known status on a temporary connection error.
+      } finally {
+        if (active) timer = setTimeout(() => { void refresh(id); }, 10_000);
+      }
+    }
+    void refresh(customerId);
+    return () => { active = false; clearTimeout(timer); };
+  }, [customerId]);
 
   const filteredDrivers = useMemo(() => {
     if (!search.trim()) return drivers;
@@ -208,7 +181,7 @@ const CustomerView = () => {
         preferredTime,
       });
       setConfirmation('Tu solicitud fue enviada. Espera la confirmación del conductor.');
-      setLastRequest({
+      setScopedRequest({ scope: customerId, trip: {
         tripId: data.trip_id,
         driverName: selectedDriver.username ?? 'Conductor',
         pickup,
@@ -216,14 +189,11 @@ const CustomerView = () => {
         preferredTime: preferredTime || 'N/D',
         createdAt: data.created_at,
         status: 'pending',
-        customerId,
-        ownerId: selectedDriver.owner_id,
-      });
+      } });
       setSelectedDriver(null);
       setForm(initialFormState);
     } catch (error) {
-      console.error('Error creating trip', error);
-      setFormError(serviceErrorMessage(error instanceof Error ? error : null));
+      setFormError(error instanceof Error ? error.message : serviceErrorMessage(null));
     } finally {
       setSubmitting(false);
     }
@@ -280,6 +250,12 @@ const CustomerView = () => {
             Explora la flota disponible, conoce a cada conductor y envía una solicitud de viaje. Tu pedido queda en estado
             "pendiente" hasta que el conductor lo apruebe.
           </p>
+          {!isAuthenticated && (
+            <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+              Puedes reservar como invitado y consultar el estado desde este navegador durante 24 horas.
+              Si quieres pagar en línea, inicia sesión antes de solicitar el viaje.
+            </p>
+          )}
           {confirmation && (
             <div className="mt-4 sm:mt-6 inline-flex items-center gap-2 bg-emerald-100 text-emerald-800 px-3 sm:px-4 py-2 rounded-full text-xs sm:text-sm font-semibold">
               <CheckCircle className="w-4 h-4 shrink-0" />
@@ -289,7 +265,7 @@ const CustomerView = () => {
         </section>
 
         {lastRequest && (
-          <CustomerTripCard lastRequest={lastRequest} />
+          <CustomerTripCard lastRequest={lastRequest} canPay={accountType === 'customer'} />
         )}
 
         <section className="px-4 sm:px-6 pb-12 sm:pb-20 max-w-6xl mx-auto">
