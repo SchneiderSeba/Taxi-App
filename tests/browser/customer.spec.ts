@@ -83,11 +83,16 @@ test('the same theme follows passenger navigation and survives reload', async ({
   await page.setViewportSize({ width: 360, height: 800 });
   await page.route('https://taxi-ui-test.invalid/**', route => route.fulfill({ json: [] }));
   await page.goto('/customer');
+  const directory = page.getByRole('region', { name: 'Conductores' });
+  await expect(directory.locator('.ui-panel').first()).toHaveCSS('background-color', 'rgba(255, 255, 255, 0.25)');
+  const login = page.getByRole('link', { name: 'Ingresar' });
+  await expect(login).toHaveCSS('background-color', 'rgb(2, 6, 23)');
   await page.getByRole('button', { name: 'Usar modo oscuro' }).click();
+  await expect(directory.locator('.ui-panel').first()).toHaveCSS('background-color', 'rgb(17, 24, 39)');
   await expect(page.locator('html')).toHaveClass('dark');
   await page.getByRole('link', { name: 'Ingresar' }).click();
   await expect(page.getByRole('heading', { name: 'Bienvenido de nuevo' })).toBeVisible();
-  await expect(page.getByRole('textbox', { name: 'Correo electrónico' })).toHaveCSS('background-color', 'rgb(18, 32, 24)');
+  await expect(page.getByRole('textbox', { name: 'Correo electrónico' })).toHaveCSS('background-color', 'rgb(31, 41, 55)');
   await page.getByRole('link', { name: 'Accede al panel profesional' }).click();
   await expect(page.getByRole('heading', { name: 'TaxiTrack' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Usar modo claro' })).toBeVisible();
@@ -95,7 +100,7 @@ test('the same theme follows passenger navigation and survives reload', async ({
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/payment');
     await expect(page.getByRole('heading', { name: 'Resultado del pago' })).toBeVisible();
-    await expect(page.locator('section')).toHaveCSS('background-color', 'rgb(23, 36, 29)');
+    await expect(page.locator('section')).toHaveCSS('background-color', 'rgb(17, 24, 39)');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
   await page.getByRole('button', { name: 'Usar modo claro' }).click();

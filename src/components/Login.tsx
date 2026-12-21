@@ -63,7 +63,7 @@ export default function Login() {
 
   return (
     <>
-    <div className="pointer-events-none fixed inset-0 z-0 opacity-20 dark:opacity-15" aria-hidden="true">
+    <div className="pointer-events-none fixed inset-0 z-0" aria-hidden="true">
       <BackGround
         colorStops={["#059669", "#14b8a6", "#047857"]}
         blend={0.8}
@@ -72,7 +72,7 @@ export default function Login() {
       />
     </div>
     
-      <div className="relative z-10 flex min-h-screen items-center justify-center p-4">
+      <div className="driver-login relative z-10 flex min-h-screen items-center justify-center p-3 sm:p-4">
         
         <div className="w-full max-w-md">
           <div className="mb-3 flex items-center justify-between"><Link to="/customer" className="ui-button">Buscar conductor</Link><ThemeButton /></div>
@@ -84,11 +84,11 @@ export default function Login() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
               </svg>
             </div>
-            <h1 className="ui-title mb-2">TaxiTrack</h1>
+            <h1 className="mb-2 text-3xl font-bold sm:text-4xl">TaxiTrack</h1>
             <p className="text-sm sm:text-base ui-muted dark:text-gray-300">Gestiona tus viajes y ganancias</p>
           </div>
 
-          <div className="ui-panel p-4 sm:p-7">
+          <div className="ui-panel p-5 sm:p-8">
             <h2 className="ui-subtitle mb-4">Iniciar sesión</h2>
 
             <button
