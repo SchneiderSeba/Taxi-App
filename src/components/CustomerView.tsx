@@ -43,11 +43,11 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
   };
 
   return (
-    <div className="ui-page relative min-h-screen">
-      <div className="pointer-events-none fixed inset-0 z-0 opacity-20 dark:opacity-15" aria-hidden="true">
+    <div className="ui-page passenger-shell relative min-h-screen">
+      <div className="pointer-events-none fixed inset-0 z-0" aria-hidden="true">
         <BackGround colorStops={colors} blend={0.8} amplitude={0.8} speed={0.8} />
       </div>
-      <header className="relative z-10 border-b bg-[var(--surface)] [border-color:var(--border)]">
+      <header className="relative z-10 pt-2">
         <nav className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-6" aria-label="Navegación del pasajero">
           <span className="flex items-center gap-2 font-bold"><span className="ui-badge p-2" data-tone="success"><Zap size={16} aria-hidden /></span> TaxiTrack</span>
           <div className="flex items-center gap-1">
@@ -59,7 +59,7 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
               <UserCircle className="h-4 w-4" /> {accountType === 'driver' ? 'Panel conductor' : 'Mi perfil'}
             </Link>
           ) : (
-            <Link to="/customer/login" className="ui-button">
+            <Link to="/customer/login" className="ui-button passenger-sign-in">
               <LogIn className="h-4 w-4" /> Ingresar
             </Link>
           )}
@@ -75,7 +75,7 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
             <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
             {isAuthenticated && accountType === 'customer' ? 'Tu cuenta está sincronizada' : 'Solicita tu viaje sin registrarte'}
           </span>
-          <h1 className="ui-title mb-3">
+          <h1 className="mb-3 text-2xl font-extrabold leading-tight sm:text-3xl md:text-4xl lg:text-5xl">
             Buscá un conductor y solicitá tu viaje
           </h1>
           <p className="text-sm sm:text-base lg:text-lg ui-muted leading-relaxed">
@@ -100,8 +100,8 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
           <CustomerTripCard key={lastRequest.tripId} lastRequest={lastRequest} customerId={customerId} canPay={accountType === 'customer'} onCancel={cancelTrip} />
         )}
 
-        <section className="mx-auto max-w-6xl px-4 pb-12 sm:px-6" aria-labelledby="drivers-title">
-          <div className="ui-panel mb-4 p-4">
+        <section className="passenger-directory mx-auto max-w-6xl px-4 pb-12 sm:px-6" aria-labelledby="drivers-title">
+          <div className="ui-panel mb-6 p-4 sm:p-6">
             <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 items-start sm:items-center">
               <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
                 <div className="ui-badge h-10 w-10 shrink-0 justify-center" data-tone="success">
@@ -146,7 +146,7 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
               {filteredDrivers.map(driver => (
                 <article
                   key={driver.id}
-                  className="ui-panel flex flex-col p-4"
+                  className="ui-panel flex flex-col p-4 sm:p-6"
                 >
                   <div className="flex items-center gap-3 sm:gap-4 mb-3 sm:mb-4">
                     <div className="ui-badge h-12 w-12 shrink-0 justify-center uppercase" data-tone="success">

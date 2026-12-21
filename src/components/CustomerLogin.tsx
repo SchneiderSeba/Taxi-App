@@ -42,13 +42,16 @@ export default function CustomerLogin() {
   };
 
   return (
-    <main className="ui-page flex min-h-screen items-center justify-center p-4">
-      <section className="ui-panel w-full max-w-md p-4 sm:p-8">
+    <main className="ui-page passenger-login relative isolate flex min-h-screen items-center justify-center p-4">
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 bg-gradient-to-br from-emerald-50 to-teal-100 dark:from-slate-950 dark:to-emerald-950">
+        <div className="absolute inset-0 bg-gradient-to-b from-white/20 via-white/[.65] to-white/90 dark:from-slate-950/25 dark:via-slate-950/60 dark:to-slate-950/90" />
+      </div>
+      <section className="ui-panel w-full max-w-md p-6 sm:p-8">
         <div className="mb-4 flex items-center justify-between gap-2"><Link to="/customer" className="ui-button">
           <Car className="h-5 w-5" /> Volver a conductores
         </Link><ThemeButton /></div>
-        <p className="ui-badge" data-tone="success">Cuenta de pasajero</p>
-        <h1 className="mt-2 ui-title">{mode === 'login' ? 'Bienvenido de nuevo' : 'Crea tu cuenta'}</h1>
+        <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">Cuenta de pasajero</p>
+        <h1 className="mt-2 text-3xl font-black">{mode === 'login' ? 'Bienvenido de nuevo' : 'Crea tu cuenta'}</h1>
         <p className="mt-2 text-sm ui-muted">Guardá tus datos y consultá tus solicitudes desde otros dispositivos.</p>
 
         <div className="ui-toolbar mt-4 grid grid-cols-2 gap-1">

@@ -618,4 +618,4 @@ ni uso de Traccar habilitados en la web.
 
 ## Interfaz
 
-Pasajero y conductor comparten un sistema visual con acento verde y modo claro/oscuro. Consultá [la guía de componentes](src/shared/ui/README.md) para mantener los estilos y patrones accesibles. En **Perfil → Historial** del conductor, la búsqueda y el estado se conservan al ir a viajes activos y volver.
+Pasajero y conductor comparten el estilo gris/pizarra y esmeralda anterior al punto 9, con superficies translúcidas y modo claro/oscuro. Consultá [la guía de componentes](src/shared/ui/README.md) para mantener los estilos y patrones accesibles. En **Perfil → Historial** del conductor, la búsqueda y el estado se conservan al ir a viajes activos y volver.

@@ -90,7 +90,7 @@ test('driver profile searches the entire history with server filters and paginat
   await page.getByRole('button', { name: 'Historial' }).click();
   await expect(history.getByLabel('Buscar viaje')).toHaveValue('perez');
   await page.getByRole('button', { name: 'Usar modo oscuro' }).click();
-  await expect(history.getByLabel('Buscar viaje')).toHaveCSS('background-color', 'rgb(18, 32, 24)');
+  await expect(history.getByLabel('Buscar viaje')).toHaveCSS('background-color', 'rgb(31, 41, 55)');
   await history.getByLabel('Buscar viaje').fill('no existe');
   await expect(history.getByRole('status')).toHaveText('No encontramos viajes con estos filtros.');
   await history.getByRole('button', { name: 'Limpiar filtros' }).click();
