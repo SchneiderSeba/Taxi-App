@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { operationDay } from '../features/trips/lifecycle';
 import { ModalDialog } from '../shared/ui/ModalDialog';
 import { RequestFeedback } from '../shared/ui/RequestFeedback';
 import type { Expense } from '../types';
@@ -22,7 +23,7 @@ export default function ExpenseTracker({ expenses, onAddExpense, gasUnitCost }: 
       setError('No pudimos registrar la carga. Podés volver a intentarlo.');
     } finally { setIsSaving(false); }
   }
-  const today = new Date().toISOString().split('T')[0];
+  const today = operationDay();
   const todayExpenses = expenses.filter(exp => exp.date === today && exp.type === 'gas');
   const totalGasToday = todayExpenses.reduce((sum, exp) => sum + exp.amount, 0);
   const amount = (cost: number) => cost.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

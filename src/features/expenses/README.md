@@ -4,4 +4,4 @@ Los gastos nuevos registran la fecha de operación en Buenos Aires. Las fechas h
 
 ## Punto 9: registro de combustible
 
-Configuración muestra por separado gasto y cargas registradas hoy, y un mensaje cuando no hay cargas. El diálogo presenta el costo configurado antes de registrar, permite cancelar con Escape y muestra el error si falla el registro. Las reglas de costo y fecha no cambian.
+Configuración muestra por separado gasto y cargas registradas hoy, y un mensaje cuando no hay cargas. El diálogo presenta el costo configurado antes de registrar, permite cancelar con Escape y muestra el error si falla el registro. «Hoy» se calcula con el mismo día operativo de Buenos Aires que usa el registro y el reporte: a las 21:00 locales no cambia de fecha aunque ya sea medianoche UTC. No se modifican los gastos existentes ni la regla de costo.
