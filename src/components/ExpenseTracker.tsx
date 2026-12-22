@@ -5,10 +5,11 @@ import { ModalDialog } from '../shared/ui/ModalDialog';
 import { RequestFeedback } from '../shared/ui/RequestFeedback';
 import type { Expense } from '../types';
 
-export default function ExpenseTracker({ expenses, onAddExpense, gasUnitCost }: {
+export default function ExpenseTracker({ expenses, onAddExpense, gasUnitCost, writable }: {
   expenses: Expense[];
   onAddExpense: (expense: Omit<Expense, 'id' | 'date' | 'owner_id'>) => Promise<void>;
   gasUnitCost: number;
+  writable: boolean;
 }) {
   const [showAddGas, setShowAddGas] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -31,7 +32,7 @@ export default function ExpenseTracker({ expenses, onAddExpense, gasUnitCost }: 
   return <section aria-labelledby="fuel-title" className="space-y-3">
     <header className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="ui-subtitle" id="fuel-title">Gastos de combustible</h2>
-      <button type="button" className="ui-button ui-primary" onClick={() => { setError(''); setShowAddGas(true); }}>
+      <button type="button" className="ui-button ui-primary" disabled={!writable} onClick={() => { setError(''); setShowAddGas(true); }}>
         <Plus size={16} aria-hidden /> Registrar carga
       </button>
     </header>
@@ -50,7 +51,7 @@ export default function ExpenseTracker({ expenses, onAddExpense, gasUnitCost }: 
       <RequestFeedback error={error} />
       <div className="mt-4 flex flex-wrap justify-end gap-2">
         <button type="button" className="ui-button" data-initial-focus onClick={() => setShowAddGas(false)} disabled={isSaving}>Cancelar</button>
-        <button type="button" className="ui-button ui-primary" onClick={() => void handleAddGas()} disabled={isSaving}>{isSaving ? 'Registrando…' : 'Registrar'}</button>
+        <button type="button" className="ui-button ui-primary" onClick={() => void handleAddGas()} disabled={isSaving || !writable}>{isSaving ? 'Registrando…' : 'Registrar'}</button>
       </div>
     </ModalDialog>}
   </section>;

@@ -15,16 +15,19 @@ type ActiveTab = 'settings' | 'earnings' | 'profile' | 'history';
 type EditableProfileField = ProfileEditableField;
 
 interface ProfileViewProps {
-  settings: UserSettings;
+  settings: UserSettings | null;
+  settingsSource: 'server' | 'cache' | null;
+  settingsWritable: boolean;
+  retryFinances: () => void;
   onUpdateSettings: (settings: UserSettings) => Promise<void>;
-  expenses: Expense[];
+  expenses: Expense[] | null;
   onAddExpense: (expense: Omit<Expense, 'id' | 'date' | 'owner_id'>) => Promise<void>;
   trips: Trip[];
   history: { filter: DriverTripFilter; query: string };
   onHistoryChange: (filter: DriverTripFilter, query: string) => void;
 }
 
-export default function ProfileView({ settings, onUpdateSettings, expenses, onAddExpense, trips, history, onHistoryChange }: ProfileViewProps) {
+export default function ProfileView({ settings, settingsSource, settingsWritable, retryFinances, onUpdateSettings, expenses, onAddExpense, trips, history, onHistoryChange }: ProfileViewProps) {
   const { user } = useAuth();
   const { notify } = useToast();
   const [activeTab, setActiveTab] = useState<ActiveTab>('history');
@@ -72,6 +75,7 @@ export default function ProfileView({ settings, onUpdateSettings, expenses, onAd
   }, [notify, user]);
 
   const handleSaveSettings = async () => {
+    if (!tempSettings || !settingsWritable) return;
     setIsSavingSettings(true);
     try {
       await onUpdateSettings(tempSettings);
@@ -159,7 +163,13 @@ export default function ProfileView({ settings, onUpdateSettings, expenses, onAd
         </nav>
 
         <div className="p-4 sm:p-7">
-          {activeTab === 'settings' && (
+          {(activeTab === 'settings' || activeTab === 'earnings') && <div className="mb-4 space-y-2">
+            {settingsSource === 'cache' && <p role="status" className="ui-notice">Sin conexión al servicio. Configuración de tu cuenta guardada en este dispositivo; solo lectura.</p>}
+            {!settings && <p className="ui-muted">Configuración no disponible.</p>}
+            {!expenses && <p className="ui-muted">Historial de gastos no disponible.</p>}
+            {(!settings || !expenses || !settingsWritable) && <button className="ui-button" onClick={retryFinances}>Reintentar finanzas</button>}
+          </div>}
+          {activeTab === 'settings' && settings && (
             <div className="space-y-4 sm:space-y-6">
               <div>
                 <h2 className="text-lg sm:text-xl font-semibold mb-3 sm:mb-4">Costos Fijos Mensuales</h2>
@@ -173,7 +183,7 @@ export default function ProfileView({ settings, onUpdateSettings, expenses, onAd
                         Seguro (mensual)
                       </label>
                     </div>
-                    {editMode ? (
+                    {editMode && settingsWritable && tempSettings ? (
                       <div className="relative">
                         <span className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 ui-muted font-medium text-sm sm:text-base">$</span>
                         <input
@@ -205,7 +215,7 @@ export default function ProfileView({ settings, onUpdateSettings, expenses, onAd
                         Patente (mensual)
                       </label>
                     </div>
-                    {editMode ? (
+                    {editMode && settingsWritable && tempSettings ? (
                       <div className="relative">
                         <span className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 ui-muted font-medium text-sm sm:text-base">$</span>
                         <input
@@ -241,7 +251,7 @@ export default function ProfileView({ settings, onUpdateSettings, expenses, onAd
                       Gas (por carga)
                     </label>
                   </div>
-                  {editMode ? (
+                  {editMode && settingsWritable && tempSettings ? (
                     <div className="relative">
                       <span className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 ui-muted font-medium text-sm sm:text-base">$</span>
                       <input
@@ -267,7 +277,7 @@ export default function ProfileView({ settings, onUpdateSettings, expenses, onAd
               </div>
 
               <div className="flex gap-2 sm:gap-3 pt-4">
-                {editMode ? (
+                {editMode && settingsWritable && tempSettings ? (
                   <>
                     <button
                       onClick={handleCancelSettings}
@@ -285,6 +295,7 @@ export default function ProfileView({ settings, onUpdateSettings, expenses, onAd
                   </>
                 ) : (
                   <button
+                    disabled={!settingsWritable}
                     onClick={() => setEditMode(true)}
                     className="ui-button ui-primary w-full"
                   >
@@ -293,13 +304,13 @@ export default function ProfileView({ settings, onUpdateSettings, expenses, onAd
                 )}
               </div>
 
-              <ExpenseTracker expenses={expenses} onAddExpense={onAddExpense} gasUnitCost={settings.gasUnitCost} />
+              {expenses && <ExpenseTracker expenses={expenses} onAddExpense={onAddExpense} gasUnitCost={settings.gasUnitCost} writable={settingsWritable} />}
             </div>
           )}
 
           {activeTab === 'history' && <ProfileDashboard trips={trips} {...history} onChange={onHistoryChange} />}
 
-          {activeTab === 'earnings' && <EarningsReport expenses={expenses} settings={settings} />}
+          {activeTab === 'earnings' && expenses && settings && <EarningsReport expenses={expenses} settings={settings} />}
 
           {activeTab === 'profile' && (
             <div className="space-y-6">

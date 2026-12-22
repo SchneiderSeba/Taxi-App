@@ -26,4 +26,25 @@ do $$begin
     raise exception 'approved driver profile not resolved';
   end if;
 end$$;
+-- Existing settings entity has unique ownership and private RLS.
+insert into public.usersettings(owner_id) values(auth.uid()) on conflict(owner_id) do nothing;
+update public.usersettings set gas_unit_cost=987 where owner_id=auth.uid();
+insert into public.usersettings(owner_id) values(auth.uid()) on conflict(owner_id) do nothing;
+do $$begin
+  if (select gas_unit_cost from public.usersettings where owner_id=auth.uid()) <> 987 then
+    raise exception 'default initialization replaced saved configuration';
+  end if;
+end$$;
+select set_config('request.jwt.claim.sub','a3000000-0000-4000-8000-000000000002',true);
+do $$begin
+  if exists(select from public.usersettings) then
+    raise exception 'second account can see first account settings';
+  end if;
+  begin
+    insert into public.usersettings(owner_id,gas_unit_cost)
+    values('a3000000-0000-4000-8000-000000000001',999);
+    raise exception 'second account can write first account settings';
+  exception when insufficient_privilege then null;
+  end;
+end$$;
 rollback;
