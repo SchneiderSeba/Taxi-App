@@ -32,6 +32,7 @@ function App() {
     error: financesError,
     addExpense,
     updateSettings,
+    source: settingsSource, writable: settingsWritable, retry: retryFinances,
   } = useDriverFinances();
   const { notify } = useToast();
   // Keep passenger search text in memory, scoped to this driver, never in URLs or storage.
@@ -147,7 +148,11 @@ function App() {
           path="/driver/profile"
           element={driverLayout('profile', (
             <ProfileView
+              key={ownerId}
               settings={settings}
+              settingsSource={settingsSource}
+              settingsWritable={settingsWritable}
+              retryFinances={retryFinances}
               onUpdateSettings={handleUpdateSettings}
               history={history.owner === ownerId ? history : { query: '', filter: 'all' }}
               onHistoryChange={(filter, query) => setHistory({ owner: ownerId, filter, query })}
