@@ -7,6 +7,7 @@ const driver = {
 
 test('mobile guest can retry, open with focus, reserve manually and track progress', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 844 });
+  await page.route('https://maps.googleapis.com/**', route => route.abort());
   let directoryRequests = 0;
   let trip: Record<string, unknown> | null = null;
   await page.route('https://taxi-ui-test.invalid/**', async route => {
