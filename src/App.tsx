@@ -23,7 +23,7 @@ const TripsView = lazy(() => import('./components/TripsView'));
 
 function App() {
   const navigate = useNavigate();
-  const { accountType, user, isAuthenticated, isInitializing, logout, error: authError } = useAuth();
+  const { accountType, user, isAuthenticated, isInitializing, logout, error: authError, profileError, retryProfile } = useAuth();
   const { trips, loading: tripsLoading, error: tripsError, addTrip, updateTrip, loadHistory, hasMoreHistory, loadingHistory } = useTrips();
   const {
     expenses,
@@ -92,6 +92,20 @@ function App() {
   }, [notify, updateSettings]);
 
   if (isInitializing) return <FullPageLoader label="Preparando TaxiTrack…" />;
+  // A signed-in user whose role hasn't been confirmed must not enter either
+  // account workspace or be redirected away from the requested destination.
+  if (profileError) return (
+    <main className="flex min-h-screen items-center justify-center ui-page p-4">
+      <section className="ui-panel w-full max-w-md space-y-4 p-5">
+        <h1 className="text-xl font-semibold">No pudimos verificar tu cuenta</h1>
+        <p role="alert" className="ui-notice" data-tone="danger">{profileError}</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="ui-button" onClick={retryProfile}>Reintentar</button>
+          <button type="button" className="ui-button" onClick={() => void handleLogout()}>Cerrar sesión</button>
+        </div>
+      </section>
+    </main>
+  );
 
   const metadataName = user?.user_metadata.full_name ?? user?.user_metadata.name;
   const userName = typeof metadataName === 'string'

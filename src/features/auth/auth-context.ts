@@ -7,6 +7,8 @@ export type AuthContextValue = {
   isAuthenticated: boolean;
   isInitializing: boolean;
   error: string | null;
+  profileError: string | null;
+  retryProfile: () => void;
   logout: () => Promise<void>;
 };
 
