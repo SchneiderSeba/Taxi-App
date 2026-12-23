@@ -1,5 +1,5 @@
 /// <reference types="@types/google.maps" />
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, MapPinOff } from 'lucide-react';
 import { loadMapsLibrary, loadRoutesLibrary } from '../../lib/GoogleMapsServices';
 
@@ -19,6 +19,19 @@ export default function GoogleMainMap({ startAddress, destinationAddress, startR
   } | null>(null);
   const [ready, setReady] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [bootstrapRevision, setBootstrapRevision] = useState(0);
+
+  const retryBootstrap = useCallback(() => {
+    setMapError(null);
+    setIsLoading(true);
+    setBootstrapRevision(value => value + 1);
+  }, []);
+
+  useEffect(() => {
+    if (ready || !mapError) return;
+    window.addEventListener('online', retryBootstrap);
+    return () => window.removeEventListener('online', retryBootstrap);
+  }, [ready, mapError, retryBootstrap]);
 
   useEffect(() => {
     let active = true;
@@ -43,7 +56,7 @@ export default function GoogleMainMap({ startAddress, destinationAddress, startR
       instance.current?.renderer.setMap(null);
       instance.current = null;
     };
-  }, []);
+  }, [bootstrapRevision]);
 
   useEffect(() => {
     const current = instance.current;
@@ -93,7 +106,10 @@ export default function GoogleMainMap({ startAddress, destinationAddress, startR
           <div role="alert" className="ui-muted absolute inset-0 flex flex-col items-center justify-center bg-[var(--surface)] p-6 text-center">
             <MapPinOff className="mb-3 h-8 w-8 text-amber-500" />
             <p className="max-w-md text-sm font-semibold">{mapError}</p>
-            {ready && <button className="mt-2 ui-button" onClick={() => setRetry(value => value + 1)}>Reintentar ruta</button>}
+            <button type="button" className="mt-2 ui-button"
+              onClick={ready ? () => setRetry(value => value + 1) : retryBootstrap}>
+              {ready ? 'Reintentar ruta' : 'Reintentar mapa'}
+            </button>
           </div>
         ) : null}
       </div>

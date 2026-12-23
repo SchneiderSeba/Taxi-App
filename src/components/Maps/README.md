@@ -15,3 +15,13 @@ confunden estos puntos de la reserva con posiciones GPS del vehículo.
 ## Punto 9: ruta estimada
 
 El panel usa las superficies y mensajes del sistema visual. La ruta que muestra sigue siendo una estimación; no indica la posición real del vehículo. Distancia y duración estimada se muestran sólo si llegaron resultados.
+
+## Recuperación de errores
+
+Si falla la carga inicial de las bibliotecas, «Reintentar mapa» reinicia esa
+carga sin recargar la reserva. Si se recupera la conexión mientras ese error
+está visible, el mapa reintenta automáticamente. No se repiten rutas ni se
+reinicia un mapa que ya está listo por un evento de conexión. Tras cargar las
+bibliotecas, «Reintentar ruta» vuelve a consultar el trayecto con la misma
+instancia. Un error de configuración permanente sigue mostrándose, sin
+reintentos en bucle.
