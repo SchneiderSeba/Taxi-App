@@ -29,3 +29,14 @@ del login real de staging.
 ## Punto 9: acceso y tema
 
 Los accesos de pasajeros y conductores comparten estilos, campos etiquetados y un selector de tema persistente para todas las rutas. No cambia la autenticación ni la redirección después del acceso.
+
+## Recuperación de la consulta de perfil
+
+Si la sesión está autenticada pero la consulta de perfil falla, el tipo de
+cuenta queda sin confirmar: no se presupone que sea pasajero ni se cambia la
+URL solicitada. La pantalla de recuperación permite volver a consultar el
+perfil sin iniciar sesión otra vez o cerrar la sesión. Al recuperar la
+conexión, la app reintenta automáticamente una consulta fallida. Sólo al
+confirmar el perfil se habilita el espacio correspondiente. No se modifican
+las políticas de Supabase ni se usa un rol de metadatos o de caché. Los
+resultados obsoletos se descartan al cambiar de cuenta.
