@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { operationDay } from '../features/trips/lifecycle';
 import { formatTripAmount, tripCurrency } from '../features/trips/money';
-import { summarizeRecordedExpenses, summarizeReport } from '../features/profile/driver-report';
+import { summarizeReport } from '../features/profile/driver-report';
 import { useDriverReport } from '../features/profile/useDriverReport';
 import { RequestFeedback } from '../shared/ui/RequestFeedback';
-import type { Expense, UserSettings } from '../types';
+import { useExpenseRange } from '../features/expenses/useExpenseRange';
+import type { UserSettings } from '../types';
 
-export default function EarningsReport({ expenses, settings }: { expenses: Expense[]; settings: UserSettings }) {
+export default function EarningsReport({ revision, settings }: { revision: number; settings: UserSettings | null }) {
   const today = operationDay();
   const [from, setFrom] = useState(`${today.slice(0, 7)}-01`);
   const [to, setTo] = useState(today);
@@ -14,7 +15,7 @@ export default function EarningsReport({ expenses, settings }: { expenses: Expen
   const { served, byCurrency } = summarizeReport(days);
   const { serviceValue, gross, refunded, net } = byCurrency[tripCurrency];
   const formatArs = (value: number) => formatTripAmount(value, tripCurrency);
-  const recordedCosts = summarizeRecordedExpenses(expenses, from, to);
+  const expenses = useExpenseRange(from, to, revision, valid);
   const localNumber = (value: number) => value.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const indicators = [['Viajes finalizados', served], ['Tarifas de servicios prestados', formatArs(serviceValue)],
     ['Cobrado en línea (bruto)', formatArs(gross)], ['Devoluciones y contracargos', formatArs(refunded)],
@@ -27,7 +28,7 @@ export default function EarningsReport({ expenses, settings }: { expenses: Expen
       <label className="grid min-w-0 flex-1 gap-1 text-sm [min-inline-size:min(100%,9.25rem)]">Hasta <input className="ui-field w-full" type="date" value={to} onChange={event => setTo(event.target.value)} /></label>
       <button type="button" className="ui-button" onClick={() => { setFrom(today); setTo(today); }}>Hoy</button>
       <button type="button" className="ui-button" onClick={() => { setFrom(`${today.slice(0, 7)}-01`); setTo(today); }}>Este mes</button>
-      <button type="button" className="ui-button" onClick={refresh} disabled={!valid || loading}>Actualizar</button>
+      <button type="button" className="ui-button" onClick={() => { refresh(); expenses.refresh(); }} disabled={!valid || loading || expenses.loading}>Actualizar</button>
     </div>
     {!valid ? <p role="alert" className="ui-notice" data-tone="warning">Elegí un rango válido de hasta 371 días inclusive.</p> : error || loading
       ? <RequestFeedback loading={loading} error={error} onRetry={refresh} loadingText="Cargando reporte…" /> : <>
@@ -45,8 +46,21 @@ export default function EarningsReport({ expenses, settings }: { expenses: Expen
         </>}
     {valid && <div className="ui-card space-y-1 p-3 text-sm">
       <h3 className="font-bold">Gastos y costos de referencia</h3>
-      <p>Gastos registrados en el rango ({recordedCosts.count}): {localNumber(recordedCosts.amount)}</p>
-      <p>Seguro y patente configurados por mes: {localNumber(settings.insuranceMonthly + settings.registrationMonthly)}</p>
+      <RequestFeedback loading={expenses.loading} loadingText="Cargando gastos…" error={expenses.error} onRetry={expenses.refresh} />
+      {expenses.totals && <>
+        <p>Gastos registrados en el rango ({expenses.totals.count}): {localNumber(expenses.totals.amount)}</p>
+        <div className="overflow-auto" role="region" aria-label="Historial de gastos" tabIndex={0}>
+          {!expenses.rows.length ? <p className="ui-empty">No hay gastos registrados en el período.</p> :
+            <table className="w-full text-left"><thead><tr>{['Fecha', 'Tipo', 'Importe'].map(label => <th className="p-2" key={label}>{label}</th>)}</tr></thead>
+              <tbody>{expenses.rows.map(expense => <tr key={expense.id} className="border-t border-slate-500/30">
+                <td className="p-2">{expense.date}</td><td className="p-2">{expense.type === 'gas' ? 'Combustible' : expense.type}</td><td className="p-2">{localNumber(expense.amount)}</td>
+              </tr>)}</tbody>
+            </table>}
+        </div>
+        <RequestFeedback error={expenses.pageError} loading={expenses.pageLoading} onRetry={() => void expenses.loadMore()} />
+        {expenses.hasMore && !expenses.pageError && <button type="button" className="ui-button" disabled={expenses.pageLoading} onClick={() => void expenses.loadMore()}>Cargar más gastos</button>}
+      </>}
+      <p>Seguro y patente configurados por mes: {settings ? localNumber(settings.insuranceMonthly + settings.registrationMonthly) : 'No disponible'}</p>
       <p>No se restan del cobro en línea: los gastos y costos configurados no tienen moneda verificada.</p>
     </div>}
   </section>;

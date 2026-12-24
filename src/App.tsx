@@ -26,7 +26,7 @@ function App() {
   const { accountType, user, isAuthenticated, isInitializing, logout, error: authError, profileError, retryProfile } = useAuth();
   const { trips, loading: tripsLoading, error: tripsError, addTrip, updateTrip, loadHistory, hasMoreHistory, loadingHistory } = useTrips();
   const {
-    expenses,
+    expenseRevision,
     settings,
     loading: financesLoading,
     error: financesError,
@@ -170,7 +170,7 @@ function App() {
               onUpdateSettings={handleUpdateSettings}
               history={history.owner === ownerId ? history : { query: '', filter: 'all' }}
               onHistoryChange={(filter, query) => setHistory({ owner: ownerId, filter, query })}
-              expenses={expenses}
+              expenseRevision={expenseRevision}
               onAddExpense={handleAddExpense}
               trips={trips}
             />

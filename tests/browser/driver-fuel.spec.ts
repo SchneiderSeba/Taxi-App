@@ -16,6 +16,7 @@ test('fuel registered after midnight UTC appears on the current Buenos Aires day
     }));
   }, { owner: owner_id });
 
+  const rows = [{ id: 1, owner_id, type: 'gas', date: '2026-02-28', amount: 125 }];
   await page.route('https://taxi-ui-test.invalid/**', async route => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/UsersProfile')) return route.fulfill({ json: [{
@@ -26,11 +27,20 @@ test('fuel registered after midnight UTC appears on the current Buenos Aires day
       gas_unit_cost: amount, insurance_monthly: 100, registration_monthly: 50,
     } });
     if (path.endsWith('/Expenses') && route.request().method() === 'POST') {
-      return route.fulfill({ status: 201, json: { id: 2, ...route.request().postDataJSON() } });
+      const expense = { id: 2, ...route.request().postDataJSON() };
+      rows.unshift(expense);
+      return route.fulfill({ status: 201, json: expense });
     }
-    if (path.endsWith('/Expenses')) return route.fulfill({ json: [
-      { id: 1, owner_id, type: 'gas', date: '2026-02-28', amount: 125 },
-    ] });
+    if (path.endsWith('/taxi_expense_totals') || path.endsWith('/taxi_expense_page')) {
+      const args = route.request().postDataJSON();
+      expect(args.p_owner).toBe(owner_id);
+      expect(args.p_from).toBe(day);
+      expect(args.p_to).toBe(day);
+      expect(args.p_type).toBe('gas');
+      const current = rows.filter(row => row.date === day);
+      return route.fulfill({ json: path.endsWith('/taxi_expense_totals') ?
+        [{ expense_count: current.length, expense_total: current.reduce((sum, row) => sum + row.amount, 0) }] : current });
+    }
     return route.fulfill({ json: [] });
   });
 
