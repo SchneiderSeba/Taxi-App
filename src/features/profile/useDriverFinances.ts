@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Expense, UserSettings } from '../../types';
+import type { UserSettings } from '../../types';
 import { createExpense } from '../expenses/expense.service';
+import type { FuelExpenseIntent } from '../expenses/fuel-intent';
 import { useAuth } from '../auth/useAuth';
 import { getDriverSettings, isNetworkUnavailable, loadCachedSettings, saveDriverSettings } from '../settings/settings.service';
 
@@ -63,10 +64,10 @@ export function useDriverFinances() {
   }, [ownerId, revision]);
 
   const writable = !!ownerId && current.source === 'server' && !current.settingsLoading && navigator.onLine;
-  const addExpense = useCallback(async (expense: Omit<Expense, 'id' | 'date' | 'owner_id'>) => {
-    if (!ownerId || !writable || !navigator.onLine || !current.settings) throw new Error('Conectate para confirmar los datos de tu cuenta.');
+  const addExpense = useCallback(async (intent: FuelExpenseIntent) => {
+    if (!ownerId || !writable || !navigator.onLine || !current.settings || intent.ownerId !== ownerId) throw new Error('Conectate para confirmar los datos de tu cuenta.');
     const generation = epoch.current;
-    await createExpense(ownerId, expense.type === 'gas' ? { ...expense, amount: current.settings.gasUnitCost } : expense);
+    await createExpense(ownerId, intent);
     if (epoch.current === generation) setExpenseRevision(value => value + 1);
   }, [ownerId, writable, current.settings]);
 

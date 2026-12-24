@@ -34,3 +34,8 @@ presentan con historial paginado independiente de los cobros. El indicador de
 combustible consulta el total del día operativo de Buenos Aires en la base,
 no el historial cargado. Los errores de consulta no se confunden con cero.
 Ver [Gastos](../expenses/README.md).
+
+La confirmación de combustible conserva un identificador de operación por
+cuenta y pestaña hasta que PostgreSQL responde de forma definitiva. Un fallo
+de red permite resolver el mismo intento sin duplicar la carga; no se
+registran gastos en segundo plano ni sin conexión. Ver [Gastos](../expenses/README.md).

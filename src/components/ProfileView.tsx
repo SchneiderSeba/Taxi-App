@@ -1,9 +1,10 @@
 import { Settings, TrendingUp, Fuel, FileText, Shield, User2, History } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import ExpenseTracker from './ExpenseTracker';
+import type { FuelExpenseIntent } from '../features/expenses/fuel-intent';
 import EarningsReport from './EarningsReport';
 import ProfileCard from './ProfileCard';
-import { Expense, Profile, Trip, UserSettings, ProfileEditableField } from '../types';
+import { Profile, Trip, UserSettings, ProfileEditableField } from '../types';
 import ProfileDashboard from './ProfileDashboard';
 import { useAuth } from '../features/auth/useAuth';
 import { getDriverProfile, updateDriverProfile } from '../features/profile/profile.service';
@@ -21,7 +22,7 @@ interface ProfileViewProps {
   retryFinances: () => void;
   onUpdateSettings: (settings: UserSettings) => Promise<void>;
   expenseRevision: number;
-  onAddExpense: (expense: Omit<Expense, 'id' | 'date' | 'owner_id'>) => Promise<void>;
+  onAddExpense: (expense: FuelExpenseIntent) => Promise<void>;
   trips: Trip[];
   history: { filter: DriverTripFilter; query: string };
   onHistoryChange: (filter: DriverTripFilter, query: string) => void;
@@ -303,7 +304,7 @@ export default function ProfileView({ settings, settingsSource, settingsWritable
                 )}
               </div>
 
-              <ExpenseTracker revision={expenseRevision} onAddExpense={onAddExpense} gasUnitCost={settings.gasUnitCost} writable={settingsWritable} />
+              {user && <ExpenseTracker ownerId={user.id} revision={expenseRevision} onAddExpense={onAddExpense} gasUnitCost={settings.gasUnitCost} writable={settingsWritable} />}
             </div>
           )}
 

@@ -1,29 +1,50 @@
 import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useExpenseRange } from '../features/expenses/useExpenseRange';
 import { operationDay } from '../features/trips/lifecycle';
 import { ModalDialog } from '../shared/ui/ModalDialog';
 import { RequestFeedback } from '../shared/ui/RequestFeedback';
-import type { Expense } from '../types';
+import { clearPendingFuel, FuelIntentRejected, loadPendingFuel, prepareFuelIntent, type FuelExpenseIntent } from '../features/expenses/fuel-intent';
 
-export default function ExpenseTracker({ revision, onAddExpense, gasUnitCost, writable }: {
+export default function ExpenseTracker({ ownerId, revision, onAddExpense, gasUnitCost, writable }: {
+  ownerId: string;
   revision: number;
-  onAddExpense: (expense: Omit<Expense, 'id' | 'date' | 'owner_id'>) => Promise<void>;
+  onAddExpense: (expense: FuelExpenseIntent) => Promise<void>;
   gasUnitCost: number;
   writable: boolean;
 }) {
   const [showAddGas, setShowAddGas] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
+  const [pending, setPending] = useState(() => loadPendingFuel(ownerId));
+  const saving = useRef(false);
   async function handleAddGas() {
+    if (!writable || !navigator.onLine || saving.current) return;
+    saving.current = true;
     setIsSaving(true);
     setError('');
+    let intent: FuelExpenseIntent | undefined;
     try {
-      await onAddExpense({ type: 'gas', amount: gasUnitCost });
+      intent = prepareFuelIntent(ownerId, operationDay(), gasUnitCost);
+      setPending({ intent, unreadable: false });
+      await onAddExpense(intent);
+      clearPendingFuel(intent);
+      setPending(loadPendingFuel(ownerId));
       setShowAddGas(false);
-    } catch {
-      setError('No pudimos registrar la carga. Podés volver a intentarlo.');
-    } finally { setIsSaving(false); }
+    } catch (failure) {
+      if (intent && failure instanceof FuelIntentRejected) {
+        clearPendingFuel(intent);
+        setPending(loadPendingFuel(ownerId));
+        setError('El servidor rechazó la carga. Revisá la configuración o fecha antes de iniciar otro registro.');
+      } else {
+        setPending(loadPendingFuel(ownerId));
+        setError(intent ? 'No pudimos confirmar la carga. Reintentá este mismo registro sin crear otro.' :
+          'No pudimos preparar el registro. No se envió ninguna carga.');
+      }
+    } finally {
+      saving.current = false;
+      setIsSaving(false);
+    }
   }
   const today = operationDay();
   const history = useExpenseRange(today, today, revision, true, 'gas');
@@ -33,10 +54,12 @@ export default function ExpenseTracker({ revision, onAddExpense, gasUnitCost, wr
   return <section aria-labelledby="fuel-title" className="space-y-3">
     <header className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="ui-subtitle" id="fuel-title">Gastos de combustible</h2>
-      {history.totals && <button type="button" className="ui-button ui-primary" disabled={!writable} onClick={() => { setError(''); setShowAddGas(true); }}>
-        <Plus size={16} aria-hidden /> Registrar carga
+      {(history.totals || pending.intent) && <button type="button" className="ui-button ui-primary" disabled={!writable || pending.unreadable} onClick={() => { setError(''); setShowAddGas(true); }}>
+        <Plus size={16} aria-hidden /> {pending.intent ? "Resolver carga pendiente" : "Registrar carga"}
       </button>}
     </header>
+    {pending.intent && <p role="status" className="ui-notice">Hay una carga pendiente de confirmar del {pending.intent.day}. No se reenviará automáticamente.</p>}
+    {pending.unreadable && <p role="alert" className="ui-notice">No se pudo leer el intento pendiente de esta cuenta. No se iniciará otro registro.</p>}
     <RequestFeedback loading={history.loading} error={history.error} onRetry={history.refresh} loadingText="Cargando gastos de hoy…" />
     {history.totals && <>
     <dl className="grid gap-2 sm:grid-cols-2">
@@ -53,11 +76,11 @@ export default function ExpenseTracker({ revision, onAddExpense, gasUnitCost, wr
     </>}
     {showAddGas && <ModalDialog titleId="new-fuel-title" onClose={() => { if (!isSaving) setShowAddGas(false); }} className="max-w-md p-4 sm:p-6">
       <h3 id="new-fuel-title" className="ui-subtitle">Registrar carga de combustible</h3>
-      <p className="ui-notice mt-3" data-tone="info">Costo configurado por carga: <strong>{amount(gasUnitCost)}</strong></p>
+      <p className="ui-notice mt-3" data-tone="info">{pending.intent ? "Costo del intento pendiente:" : "Costo configurado por carga:"} <strong>{amount(pending.intent?.amount ?? gasUnitCost)}</strong></p>
       <RequestFeedback error={error} />
       <div className="mt-4 flex flex-wrap justify-end gap-2">
-        <button type="button" className="ui-button" data-initial-focus onClick={() => setShowAddGas(false)} disabled={isSaving}>Cancelar</button>
-        <button type="button" className="ui-button ui-primary" onClick={() => void handleAddGas()} disabled={isSaving || !writable}>{isSaving ? 'Registrando…' : 'Registrar'}</button>
+        <button type="button" className="ui-button" data-initial-focus onClick={() => setShowAddGas(false)} disabled={isSaving}>{pending.intent ? "Cerrar" : "Cancelar"}</button>
+        <button type="button" className="ui-button ui-primary" onClick={() => void handleAddGas()} disabled={isSaving || !writable || pending.unreadable}>{isSaving ? 'Registrando…' : pending.intent ? 'Reintentar registro' : 'Registrar'}</button>
       </div>
     </ModalDialog>}
   </section>;

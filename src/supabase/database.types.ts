@@ -43,6 +43,7 @@ export type Database = {
           date: string | null;
           id: number;
           owner_id: string;
+          request_id: string | null;
           type: string | null;
         };
         Insert: {
@@ -51,6 +52,7 @@ export type Database = {
           date?: string | null;
           id?: number;
           owner_id?: string;
+          request_id?: string | null;
           type?: string | null;
         };
         Update: {
@@ -59,6 +61,7 @@ export type Database = {
           date?: string | null;
           id?: number;
           owner_id?: string;
+          request_id?: string | null;
           type?: string | null;
         };
         Relationships: [];
@@ -264,6 +267,10 @@ export type Database = {
       cancel_customer_trip: {
         Args: { p_customer_id: string; p_trip_id: number; p_expected: string; p_request: string };
         Returns: boolean;
+      };
+      taxi_register_fuel_expense: {
+        Args: { p_owner: string; p_request: string; p_day: string; p_amount: number };
+        Returns: Database['public']['Tables']['Expenses']['Row'][];
       };
       taxi_expense_totals: {
         Args: { p_owner: string; p_from: string; p_to: string; p_type?: string };
