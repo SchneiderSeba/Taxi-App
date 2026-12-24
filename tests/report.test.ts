@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { summarizeRecordedExpenses, summarizeReport, validReportRange } from '../src/features/profile/driver-report.ts';
+import { summarizeReport, validReportRange } from '../src/features/profile/driver-report.ts';
 import { driverNextAction, passengerCanCancel } from '../src/features/trips/lifecycle.ts';
 import { formatTripAmount } from '../src/features/trips/money.ts';
 
@@ -15,16 +15,12 @@ test('verified online gross/refunds stay separate from quoted fares and manual e
   assert.match(formatTripAmount(90), /moneda no verificada/);
   assert.match(formatTripAmount(90, 'ARS'), /ARS/);
 });
-test('date bounds include both endpoints and exclude costs outside the period', () => {
+test('date bounds reject invalid and overly long ranges', () => {
   assert.equal(validReportRange('2026-12-02', '2026-12-01'), false);
   assert.equal(validReportRange('', '2026-12-01'), false);
   assert.equal(validReportRange('2025-01-01', '2026-12-01'), false);
   assert.equal(validReportRange('2026-12-01', '2026-12-03'), true);
-  assert.deepEqual(summarizeRecordedExpenses([
-    { id: 1, owner_id: 'D', type: 'fuel', amount: 3, date: '2026-12-01' },
-    { id: 2, owner_id: 'D', type: 'fuel', amount: 5, date: '2026-12-03' },
-    { id: 3, owner_id: 'D', type: 'fuel', amount: 50, date: '2026-12-04' },
-  ], '2026-12-01', '2026-12-03'), { count: 2, amount: 8 });
+  assert.equal(validReportRange('2026-12-01', '2026-12-01'), true);
 });
 test('labels are presentation, not status transitions', () => {
   assert.equal(driverNextAction('en_route')?.next, 'arrived');

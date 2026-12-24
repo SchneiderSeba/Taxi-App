@@ -265,6 +265,14 @@ export type Database = {
         Args: { p_customer_id: string; p_trip_id: number; p_expected: string; p_request: string };
         Returns: boolean;
       };
+      taxi_expense_totals: {
+        Args: { p_owner: string; p_from: string; p_to: string; p_type?: string };
+        Returns: { expense_count: number; expense_total: number }[];
+      };
+      taxi_expense_page: {
+        Args: { p_owner: string; p_from: string; p_to: string; p_type?: string; p_before_date?: string; p_before_id?: number };
+        Returns: Database['public']['Tables']['Expenses']['Row'][];
+      };
       taxi_driver_daily_totals: {
         Args: { p_from: string; p_to: string };
         Returns: { day: string; served: number; service_value: number; online_gross: number; online_refunded: number }[];

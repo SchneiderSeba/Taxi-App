@@ -20,14 +20,14 @@ interface ProfileViewProps {
   settingsWritable: boolean;
   retryFinances: () => void;
   onUpdateSettings: (settings: UserSettings) => Promise<void>;
-  expenses: Expense[] | null;
+  expenseRevision: number;
   onAddExpense: (expense: Omit<Expense, 'id' | 'date' | 'owner_id'>) => Promise<void>;
   trips: Trip[];
   history: { filter: DriverTripFilter; query: string };
   onHistoryChange: (filter: DriverTripFilter, query: string) => void;
 }
 
-export default function ProfileView({ settings, settingsSource, settingsWritable, retryFinances, onUpdateSettings, expenses, onAddExpense, trips, history, onHistoryChange }: ProfileViewProps) {
+export default function ProfileView({ settings, settingsSource, settingsWritable, retryFinances, onUpdateSettings, expenseRevision, onAddExpense, trips, history, onHistoryChange }: ProfileViewProps) {
   const { user } = useAuth();
   const { notify } = useToast();
   const [activeTab, setActiveTab] = useState<ActiveTab>('history');
@@ -166,8 +166,7 @@ export default function ProfileView({ settings, settingsSource, settingsWritable
           {(activeTab === 'settings' || activeTab === 'earnings') && <div className="mb-4 space-y-2">
             {settingsSource === 'cache' && <p role="status" className="ui-notice">Sin conexión al servicio. Configuración de tu cuenta guardada en este dispositivo; solo lectura.</p>}
             {!settings && <p className="ui-muted">Configuración no disponible.</p>}
-            {!expenses && <p className="ui-muted">Historial de gastos no disponible.</p>}
-            {(!settings || !expenses || !settingsWritable) && <button className="ui-button" onClick={retryFinances}>Reintentar finanzas</button>}
+            {(!settings || !settingsWritable) && <button className="ui-button" onClick={retryFinances}>Reintentar finanzas</button>}
           </div>}
           {activeTab === 'settings' && settings && (
             <div className="space-y-4 sm:space-y-6">
@@ -304,13 +303,13 @@ export default function ProfileView({ settings, settingsSource, settingsWritable
                 )}
               </div>
 
-              {expenses && <ExpenseTracker expenses={expenses} onAddExpense={onAddExpense} gasUnitCost={settings.gasUnitCost} writable={settingsWritable} />}
+              <ExpenseTracker revision={expenseRevision} onAddExpense={onAddExpense} gasUnitCost={settings.gasUnitCost} writable={settingsWritable} />
             </div>
           )}
 
           {activeTab === 'history' && <ProfileDashboard trips={trips} {...history} onChange={onHistoryChange} />}
 
-          {activeTab === 'earnings' && expenses && settings && <EarningsReport expenses={expenses} settings={settings} />}
+          {activeTab === 'earnings' && <EarningsReport revision={expenseRevision} settings={settings} />}
 
           {activeTab === 'profile' && (
             <div className="space-y-6">

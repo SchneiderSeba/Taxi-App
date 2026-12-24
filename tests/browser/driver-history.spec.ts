@@ -23,6 +23,7 @@ test('driver profile searches the entire history with server filters and paginat
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('UsersProfile')) return route.fulfill({ json: [{ ...profile, created_at: date }] });
     if (path.endsWith('/usersettings')) return route.fulfill({ json: { gas_unit_cost: 50, insurance_monthly: 100, registration_monthly: 50 } });
+    if (path.endsWith('/taxi_expense_totals')) return route.fulfill({ json: [{ expense_count: 0, expense_total: 0 }] });
     if (path.endsWith('/Trips') && new URL(route.request().url()).searchParams.has('status')) {
       return route.fulfill({ json: [{ ...row(101, 'Ya aceptado', 'accepted'), owner_id, created_at: date },
         { ...row(100, 'Viaje pendiente', 'requested'), owner_id, passenger_request: true }] });

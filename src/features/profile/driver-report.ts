@@ -1,5 +1,4 @@
 import type { Database } from '../../supabase/database.types';
-import type { Expense } from '../../types';
 import { tripCurrency, type VerifiedCurrency } from '../trips/money.ts';
 
 export type ReportDay = Database['public']['Functions']['taxi_driver_daily_totals']['Returns'][number];
@@ -25,11 +24,4 @@ export function summarizeReport(days: readonly ReportDay[]) {
     [tripCurrency]: { serviceValue: sums.value / 100, gross: sums.gross / 100, refunded: sums.refunded / 100, net: (sums.gross - sums.refunded) / 100 },
   };
   return { served: sums.served, byCurrency: result };
-}
-
-export function summarizeRecordedExpenses(expenses: readonly Expense[], from: string, to: string) {
-  return expenses.filter(expense => expense.date >= from && expense.date <= to).reduce((sum, expense) => ({
-    count: sum.count + 1,
-    amount: sum.amount + expense.amount,
-  }), { count: 0, amount: 0 });
 }

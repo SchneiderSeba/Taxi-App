@@ -28,3 +28,9 @@ El perfil abre en Historial. Los filtros se conservan al ir a viajes activos o a
 
 ## Finanzas
 Los ajustes de gastos proceden de la entidad PostgreSQL por conductor. Si el servicio de gastos o ajustes falla, se muestran estados independientes; la caché de ajustes es únicamente para lectura sin conexión. Ver [Configuración](../settings/README.md).
+
+Los gastos del reporte se agregan en PostgreSQL para el rango elegido y se
+presentan con historial paginado independiente de los cobros. El indicador de
+combustible consulta el total del día operativo de Buenos Aires en la base,
+no el historial cargado. Los errores de consulta no se confunden con cero.
+Ver [Gastos](../expenses/README.md).

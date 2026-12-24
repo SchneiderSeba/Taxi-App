@@ -7,3 +7,16 @@ Los gastos nuevos registran la fecha de operación en Buenos Aires. Las fechas h
 Configuración muestra por separado gasto y cargas registradas hoy, y un mensaje cuando no hay cargas. El diálogo presenta el costo configurado antes de registrar, permite cancelar con Escape y muestra el error si falla el registro. «Hoy» se calcula con el mismo día operativo de Buenos Aires que usa el registro y el reporte: a las 21:00 locales no cambia de fecha aunque ya sea medianoche UTC. No se modifican los gastos existentes ni la regla de costo.
 
 La configuración del costo se confirma en PostgreSQL por conductor antes de registrar una carga. La copia offline es de solo lectura y no autoriza nuevos gastos.
+
+## Totales completos e historial acotado
+
+Desde Ganancias, la base calcula cantidad e importe exactos de todos los gastos
+del período inclusivo (máximo 371 días), sin sumar una página REST truncada.
+La historia presenta 25 registros por página mediante cursor fecha/ID
+descendente. En Configuración se consulta separadamente el día operativo
+actual y el tipo combustible: los indicadores incluyen todas las cargas, no
+sólo las filas visibles. Guardar una carga invalida la lectura y vuelve a
+consultar PostgreSQL. Un error o desconexión muestra información no disponible,
+nunca un cero inventado. Cambiar de cuenta/rango descarta respuestas anteriores.
+Migración aditiva `driver_expense_read_models`: aplicar antes de desplegar la UI,
+sin reescribir gastos ni alterar permisos existentes de RLS.

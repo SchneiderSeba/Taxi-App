@@ -25,6 +25,7 @@ try {
   await run('tests/mvp-lifecycle.sql');
   await run('tests/driver-onboarding.sql');
   await run('tests/trip-model.sql');
+  await run('tests/expense-read-models.sql');
 } finally {
   await db.close();
 }
