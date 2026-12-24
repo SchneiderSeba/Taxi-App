@@ -10,7 +10,8 @@ import type { DriverTripFilter } from './features/trips/driver-search.service';
 import { FullPageLoader } from './shared/ui/FullPageLoader';
 import NotFoundPage from './shared/ui/NotFoundPage';
 import { useToast } from './shared/ui/useToast';
-import type { Expense, Trip, TripStatus, UserSettings } from './types';
+import type { Trip, TripStatus, UserSettings } from './types';
+import type { FuelExpenseIntent } from './features/expenses/fuel-intent';
 import type { NewDriverTrip } from './features/trips/trip.service';
 
 const CustomerView = lazy(() => import('./components/CustomerView'));
@@ -71,7 +72,7 @@ function App() {
     }
   }, [notify, updateTrip]);
 
-  const handleAddExpense = useCallback(async (expense: Omit<Expense, 'id' | 'date' | 'owner_id'>) => {
+  const handleAddExpense = useCallback(async (expense: FuelExpenseIntent) => {
     try {
       await addExpense(expense);
       notify('Gasto registrado.', 'success');

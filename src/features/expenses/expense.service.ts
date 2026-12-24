@@ -1,7 +1,6 @@
 import { clientSupaBase } from '../../supabase/client';
-import type { TablesInsert } from '../../supabase/database.types';
 import { parseExpenseRow } from '../../shared/lib/domainParsers';
-import { operationDay } from '../trips/lifecycle';
+import { FuelIntentRejected, type FuelExpenseIntent } from './fuel-intent';
 import type { Expense } from '../../types';
 
 export type ExpenseTotals = { count: number; amount: number };
@@ -31,17 +30,15 @@ export async function expensePage(ownerId: string, from: string, to: string, sig
   return { rows, next: data.length > 25 && last?.id !== undefined ? { date: last.date, id: last.id } : undefined };
 }
 
-export async function createExpense(
-  ownerId: string,
-  expense: Omit<Expense, 'id' | 'date' | 'owner_id'>,
-): Promise<Expense> {
-  const payload: TablesInsert<'Expenses'> = {
-    owner_id: ownerId,
-    type: expense.type,
-    amount: expense.amount,
-    date: operationDay(),
-  };
-  const { data, error } = await clientSupaBase.from('Expenses').insert(payload).select().single();
+export async function createExpense(ownerId: string, intent: FuelExpenseIntent): Promise<Expense> {
+  if (!navigator.onLine || intent.ownerId !== ownerId) throw new Error('Cuenta sin confirmar.');
+  const { data, error } = await clientSupaBase.rpc('taxi_register_fuel_expense', {
+    p_owner: ownerId, p_request: intent.requestId, p_day: intent.day, p_amount: intent.amount,
+  });
+  if (error?.code === '22023' && error.message === 'fuel_intent_rejected') throw new FuelIntentRejected();
   if (error) throw error;
-  return parseExpenseRow(data);
+  const row = data?.[0];
+  if (data?.length !== 1 || !row || row.owner_id !== ownerId || row.request_id !== intent.requestId ||
+    row.date !== intent.day || row.type !== 'gas') throw new Error('No se confirmó la carga.');
+  return parseExpenseRow(row);
 }
