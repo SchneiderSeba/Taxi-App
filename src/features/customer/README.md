@@ -38,3 +38,16 @@ invitado (incluidas las finalizadas o mientras el dispositivo está sin
 conexión). Las respuestas tardías de la ficha anterior no pueden eliminar
 una reserva recién creada ni recuperar la información descartada. La cuenta
 autenticada mantiene su acceso según las reglas del servidor.
+
+## Reintentos de detalles y ruta
+
+La ficha consulta referencias de origen/destino y vehículo según la reserva
+e identidad actual, cuando se abre el mapa o al aceptar/cambiar el estado
+del viaje. Un error de red se muestra por separado de una respuesta sin
+detalles. El pasajero puede reintentar sin cambiar de reserva; al recuperar
+la conexión o reabrir el mapa se reintenta una consulta fallida. Si había
+datos confirmados de esa misma reserva se conservan, identificando que
+pueden estar desactualizados. Una respuesta exitosa sin fila elimina esos
+detalles. Las respuestas abortadas de otra identidad o reserva no se
+muestran. El mapa usa las referencias confirmadas cuando existen y la
+dirección manual solamente cuando la fila válida no trae referencias.
