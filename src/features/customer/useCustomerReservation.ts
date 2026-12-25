@@ -26,16 +26,56 @@ export function useCustomerReservation(customerId: string | null, canSubscribe: 
   const [reading, setReading] = useState(false);
   const [readError, setReadError] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
+  const snapshot = useRef<CustomerTrip | null>(null);
+  const accessVersion = useRef(0);
   const lastRequestId = useRef<number | undefined>(undefined);
   const cancelKey = useRef<{ tripId: number; status: string; key: string } | undefined>(undefined);
-  const record = useCallback((trip: CustomerTrip | null) => {
-    if (!trip) return;
-    setLastRequest(current => {
-      if (current && (current.tripId > trip.tripId ||
-        (current.tripId === trip.tripId && (current.updatedAt ?? '') > (trip.updatedAt ?? '')))) return current;
-      return trip;
-    });
+  // The ref is updated synchronously: a late read must never clear a newer
+  // booking or restore data after access to the prior booking was lost.
+  const clear = useCallback((expectedId: number) => {
+    if (snapshot.current?.tripId !== expectedId) return;
+    accessVersion.current++;
+    snapshot.current = null;
+    lastRequestId.current = undefined;
+    cancelKey.current = undefined;
+    setLastRequest(null);
+    setReadError(null);
   }, []);
+  const record = useCallback((trip: CustomerTrip) => {
+    const current = snapshot.current;
+    if (current && (current.tripId > trip.tripId ||
+      (current.tripId === trip.tripId && (current.updatedAt ?? '') > (trip.updatedAt ?? '')))) return;
+    if (!canSubscribe && Date.parse(trip.createdAt) + 86_400_000 <= Date.now()) {
+      clear(trip.tripId);
+      return;
+    }
+    snapshot.current = trip;
+    setLastRequest(trip);
+  }, [canSubscribe, clear]);
+  const reconcile = useCallback((trip: CustomerTrip | null, expectedId: number | undefined, version: number) => {
+    if (version !== accessVersion.current) return;
+    if (trip) record(trip);
+    else if (expectedId !== undefined) clear(expectedId);
+    if (!snapshot.current || snapshot.current.tripId === (trip?.tripId ?? expectedId)) setReadError(null);
+  }, [clear, record]);
+  const guestDeadline = !canSubscribe && lastRequest ? Date.parse(lastRequest.createdAt) + 86_400_000 : undefined;
+  const guestTripId = !canSubscribe ? lastRequest?.tripId : undefined;
+  // Even a completed booking or an offline tab loses guest access after 24h.
+  // No periodic query is needed for terminal reservations.
+  useEffect(() => {
+    if (guestDeadline === undefined || guestTripId === undefined) return;
+    const expire = () => { if (Date.now() >= guestDeadline) clear(guestTripId); };
+    const timer = window.setTimeout(expire, Math.max(0, guestDeadline - Date.now()));
+    document.addEventListener('visibilitychange', expire);
+    window.addEventListener('focus', expire);
+    window.addEventListener('online', expire);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', expire);
+      window.removeEventListener('focus', expire);
+      window.removeEventListener('online', expire);
+    };
+  }, [guestDeadline, guestTripId, clear]);
 
   useEffect(() => {
     if (!customerId) return;
@@ -45,11 +85,14 @@ export function useCustomerReservation(customerId: string | null, canSubscribe: 
       if (inFlight || (!explicit && document.hidden)) return;
       inFlight = true;
       if (explicit) setReading(true);
+      const expectedId = snapshot.current?.tripId;
+      const version = accessVersion.current;
       try {
         const trip = await getLastCustomerTrip(customerId);
-        if (valid) { record(trip); setReadError(null); }
+        if (valid) reconcile(trip, expectedId, version);
       } catch {
-        if (valid) setReadError('No pudimos consultar el estado de tu reserva.');
+        if (valid && version === accessVersion.current && snapshot.current?.tripId === expectedId)
+          setReadError('No pudimos consultar el estado de tu reserva.');
       } finally {
         inFlight = false;
         if (valid) setReading(false);
@@ -60,7 +103,7 @@ export function useCustomerReservation(customerId: string | null, canSubscribe: 
     window.addEventListener('online', onResume);
     document.addEventListener('visibilitychange', onResume);
     return () => { valid = false; window.removeEventListener('online', onResume); document.removeEventListener('visibilitychange', onResume); };
-  }, [customerId, record, revision]);
+  }, [customerId, reconcile, revision]);
 
   const activeTripId = lastRequest && isActive(lastRequest.status) ? lastRequest.tripId : undefined;
   const expiresAt = lastRequest?.status === 'requested' ? lastRequest.expiresAt : undefined;
@@ -74,7 +117,7 @@ export function useCustomerReservation(customerId: string | null, canSubscribe: 
     let queued = false;
     let failures = 0;
     let timer: number | undefined;
-    const canRead = () => valid && navigator.onLine && !document.hidden;
+    const canRead = () => valid && snapshot.current?.tripId === id && navigator.onLine && !document.hidden;
     const schedule = () => {
       window.clearTimeout(timer);
       if (!canRead() || (connected && failures === 0)) return;
@@ -85,13 +128,15 @@ export function useCustomerReservation(customerId: string | null, canSubscribe: 
       if (running) { queued = true; return; }
       running = true;
       window.clearTimeout(timer);
+      const version = accessVersion.current;
       try {
         const trip = await getLastCustomerTrip(scope, id);
-        if (valid) { record(trip); setReadError(null); }
+        if (valid) reconcile(trip, id, version);
         failures = 0;
       } catch {
         failures = Math.min(3, failures + 1);
-        if (valid && failures >= 2) setReadError('No pudimos actualizar el estado de tu reserva.');
+        if (valid && failures >= 2 && version === accessVersion.current && snapshot.current?.tripId === id)
+          setReadError('No pudimos actualizar el estado de tu reserva.');
       }
       finally {
         running = false;
@@ -116,15 +161,23 @@ export function useCustomerReservation(customerId: string | null, canSubscribe: 
       window.removeEventListener('online', onResume); window.removeEventListener('offline', onResume);
       document.removeEventListener('visibilitychange', onResume);
     };
-  }, [customerId, activeTripId, expiresAt, canSubscribe, record]);
+  }, [customerId, activeTripId, expiresAt, canSubscribe, reconcile]);
 
   async function cancelTrip() {
     if (!customerId || !lastRequest) return;
     if (cancelKey.current?.tripId !== lastRequest.tripId || cancelKey.current?.status !== lastRequest.status) {
       cancelKey.current = { tripId: lastRequest.tripId, status: lastRequest.status, key: crypto.randomUUID() };
     }
+    const id = lastRequest.tripId;
+    const version = accessVersion.current;
     try { await cancelCustomerTrip(customerId, lastRequest, cancelKey.current.key); }
-    finally { record(await getLastCustomerTrip(customerId, lastRequest.tripId).catch(() => null)); }
+    finally {
+      try { reconcile(await getLastCustomerTrip(customerId, id), id, version); }
+      catch {
+        if (version === accessVersion.current && snapshot.current?.tripId === id)
+          setReadError('No pudimos actualizar el estado de tu reserva.');
+      }
+    }
   }
 
   async function submitTrip(ownerId: string, driverName: string, form: TripRequestForm) {

@@ -35,7 +35,7 @@ for (const recovery of ['button', 'reconnect'] as const) {
       const path = new URL(route.request().url()).pathname;
       if (path.endsWith('get_customer_last_trip')) return route.fulfill({ json: {
         trip_id: 42, pickup: 'Origen demo', destination: 'Destino demo', driver_name: 'Taxi demo',
-        created_at: '2026-12-20T03:00:00Z', status: 'accepted', status_updated_at: '2026-12-20T03:02:00Z',
+        created_at: new Date().toISOString(), status: 'accepted', status_updated_at: new Date().toISOString(),
       } });
       if (path.endsWith('taxi_customer_trip_details')) return route.fulfill({ json: {
         pickup_ref: null, destination_ref: null, vehicle_label: 'Taxi demo', vehicle_plate: 'TEST',
