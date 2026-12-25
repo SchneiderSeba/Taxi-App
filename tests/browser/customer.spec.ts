@@ -26,13 +26,13 @@ test('mobile guest can retry, open with focus, reserve manually and track progre
       expect([p_name, p_pickup, p_destination]).toEqual(['Pasajera demo', 'Origen demo', 'Destino demo']);
       trip = {
         trip_id: 42, pickup: p_pickup, destination: p_destination, driver_name: driver.username,
-        created_at: '2026-12-20T03:00:00Z', status: 'accepted', status_updated_at: '2026-12-20T03:02:00Z',
+        created_at: new Date().toISOString(), status: 'accepted', status_updated_at: new Date().toISOString(),
       };
       await route.fulfill({ json: { trip_id: 42, created_at: trip.created_at } });
     } else if (path.endsWith('taxi_customer_trip_details')) {
       await route.fulfill({ json: { pickup_ref: null, destination_ref: null, vehicle_label: 'Taxi demo', vehicle_plate: 'TEST' } });
     } else if (path.endsWith('cancel_customer_trip')) {
-      trip = { ...trip, status: 'cancelled', status_updated_at: '2026-12-20T03:04:00Z' };
+      trip = { ...trip, status: 'cancelled', status_updated_at: new Date(Date.now() + 1000).toISOString() };
       await route.fulfill({ json: true });
     } else {
       await route.abort();

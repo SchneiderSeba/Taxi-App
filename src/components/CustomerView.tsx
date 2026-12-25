@@ -87,7 +87,7 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
               Si quieres pagar en línea, inicia sesión antes de solicitar el viaje.
             </p>
           )}
-          {confirmation && (!lastRequest || lastRequest.status === 'requested') && (
+          {confirmation && lastRequest?.status === 'requested' && (
             <div role="status" className="ui-notice mt-4 inline-flex items-center gap-2" data-tone="success">
               <CheckCircle className="w-4 h-4 shrink-0" />
               {confirmation}

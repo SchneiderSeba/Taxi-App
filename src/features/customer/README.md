@@ -27,3 +27,14 @@ reserva aceptada muestra el vehículo de ese momento si fue asignado.
 ## Punto 9: interfaz del pasajero
 
 Directorio, acceso y perfil comparten los dos temas con el panel del conductor. La búsqueda local del directorio acepta coincidencias parciales sin distinguir mayúsculas ni tildes; se puede limpiar cuando no encuentra coincidencias. La solicitud explica dónde esperar confirmación, utiliza las mismas etiquetas de estado que el conductor y distingue la ruta estimada de un seguimiento en vivo, que no está habilitado. Cancelar requiere confirmación explícita.
+
+## Caducidad de acceso del invitado
+
+El servidor limita el acceso a 24 horas desde la creación. Una respuesta
+exitosa sin reserva elimina únicamente la ficha consultada y detiene su
+sondeo; un fallo de transporte conserva el último dato confirmado. Al
+cumplirse las 24 horas se descarta también localmente cualquier ficha de
+invitado (incluidas las finalizadas o mientras el dispositivo está sin
+conexión). Las respuestas tardías de la ficha anterior no pueden eliminar
+una reserva recién creada ni recuperar la información descartada. La cuenta
+autenticada mantiene su acceso según las reglas del servidor.
