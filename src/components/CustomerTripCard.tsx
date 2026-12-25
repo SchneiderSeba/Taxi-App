@@ -18,20 +18,44 @@ export default function CustomerTripCard({ lastRequest: trip, customerId, canPay
   const [mapOpen, setMapOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState('');
-  const [detail, setDetail] = useState<{ key: string; data: Awaited<ReturnType<typeof getCustomerTripDetails>> }>();
+  type TripDetails = Awaited<ReturnType<typeof getCustomerTripDetails>>;
+  const [detail, setDetail] = useState<{ key: string; status: 'loading' | 'ready' | 'error'; data?: TripDetails }>();
+  const [detailRevision, setDetailRevision] = useState(0);
   const accepted = !['requested', 'expired', 'legacy_unverified'].includes(trip.status);
-  const detailKey = `${trip.tripId}:${accepted}`;
+  const detailKey = JSON.stringify([customerId, trip.tripId]);
   const shouldRead = mapOpen || accepted;
+  const scopedDetail = detail?.key === detailKey ? detail : undefined;
+  const details = scopedDetail?.data;
   useEffect(() => {
-    if (!shouldRead || detail?.key === detailKey) return;
+    if (!shouldRead) return;
     const controller = new AbortController();
-    const update = (data: Awaited<ReturnType<typeof getCustomerTripDetails>>) => {
-      if (!controller.signal.aborted) setDetail({ key: detailKey, data });
-    };
-    void getCustomerTripDetails(customerId, trip.tripId, controller.signal).then(update).catch(() => update(null));
+    setDetail(current => ({
+      key: detailKey, status: 'loading', data: current?.key === detailKey ? current.data : undefined,
+    }));
+    void getCustomerTripDetails(customerId, trip.tripId, controller.signal).then(data => {
+      if (!controller.signal.aborted) setDetail({ key: detailKey, status: 'ready', data });
+    }).catch(() => {
+      if (!controller.signal.aborted) setDetail(current => ({
+        key: detailKey, status: 'error', data: current?.key === detailKey ? current.data : undefined,
+      }));
+    });
     return () => controller.abort();
-  }, [customerId, detail?.key, detailKey, shouldRead, trip.tripId]);
-  const details = detail?.key === detailKey ? detail.data : undefined;
+  }, [customerId, detailKey, detailRevision, shouldRead, trip.tripId, trip.status]);
+
+  useEffect(() => {
+    if (!shouldRead || scopedDetail?.status !== 'error') return;
+    const retry = () => setDetailRevision(value => value + 1);
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [shouldRead, scopedDetail?.status]);
+
+  function toggleMap() {
+    // When the map was closed while details failed, reopening retries the same
+    // reservation rather than caching the failure forever or falling back to text.
+    if (!mapOpen && (scopedDetail?.status === 'error' || scopedDetail?.data === null))
+      setDetailRevision(value => value + 1);
+    setMapOpen(open => !open);
+  }
   async function cancel() {
     setCancelling(true); setError('');
     try { await onCancel(); }
@@ -59,7 +83,7 @@ export default function CustomerTripCard({ lastRequest: trip, customerId, canPay
         <div><dt className="font-bold">Última actualización</dt><dd>{trip.updatedAt ? formatTripTime(trip.updatedAt) : 'Sin registro'}</dd></div>
         {trip.scheduledAt ? <div><dt className="font-bold">Programado (Buenos Aires)</dt><dd>{formatTripTime(trip.scheduledAt, trip.scheduledTimezone)}</dd></div>
           : trip.preferredTime && <div><dt className="font-bold">Horario histórico sin verificar</dt><dd>{trip.preferredTime}</dd></div>}
-        {details?.vehicle_label && <div><dt className="font-bold">Vehículo asignado al aceptar</dt>
+        {shouldRead && details?.vehicle_label && <div><dt className="font-bold">Vehículo asignado al aceptar</dt>
           <dd>{details.vehicle_label} ({details.vehicle_plate})</dd></div>}
         {trip.price !== undefined && <div><dt className="font-bold">Tarifa cotizada</dt><dd>{formatTripAmount(trip.price, trip.currency)}</dd></div>}
       </dl>
@@ -69,14 +93,23 @@ export default function CustomerTripCard({ lastRequest: trip, customerId, canPay
         {trip.status === 'completed' && !canPay && <p className="text-sm">Las reservas como invitado no admiten pago en línea.</p>}
         {trip.status === 'completed' && canPay && trip.currency === tripCurrency && (trip.price ?? 0) > 0 && <MercadoPagoButton tripId={trip.tripId} />}
         {canPay && (trip.status === 'completed' || trip.status === 'legacy_unverified') && <Link className="ui-button" to={`/payment?trip=${trip.tripId}`}>Estado del pago</Link>}
-        {trip.pickup && trip.destination && <button className="ui-button" aria-expanded={mapOpen} aria-controls="customer-route" onClick={() => setMapOpen(open => !open)}>{mapOpen ? 'Ocultar ruta' : 'Ver ruta'}</button>}
+        {trip.pickup && trip.destination && <button className="ui-button" aria-expanded={mapOpen} aria-controls="customer-route" onClick={toggleMap}>{mapOpen ? 'Ocultar ruta' : 'Ver ruta'}</button>}
       </div>
       <RequestFeedback error={error} />
+      {shouldRead && (!scopedDetail || scopedDetail.status === 'loading') &&
+        <RequestFeedback loading loadingText={details ? 'Actualizando detalles de la reserva…' : 'Consultando los detalles de la reserva…'} />}
+      {shouldRead && scopedDetail?.status === 'error' && <div className="ui-notice" data-tone="danger">
+        <p role="alert">No pudimos consultar los detalles de la reserva.{details && ' Mostramos los últimos detalles confirmados; pueden estar desactualizados.'}</p>
+        <button type="button" className="mt-2 ui-button" onClick={() => setDetailRevision(value => value + 1)}>Reintentar detalles</button>
+      </div>}
+      {shouldRead && scopedDetail?.status === 'ready' && details === null && <div className="ui-notice" data-tone="info">
+        <p role="status">No hay detalles disponibles para esta reserva.</p>
+        <button type="button" className="mt-2 ui-button" onClick={() => setDetailRevision(value => value + 1)}>Volver a consultar detalles</button>
+      </div>}
       {mapOpen && trip.pickup && trip.destination && <div id="customer-route" className="space-y-2">
         <p className="text-sm">Ruta estimada, sin ubicación en vivo. Estado: {statusLabel[trip.status]}.
           Última actualización: {trip.updatedAt ? `${formatTripTime(trip.updatedAt)} (Buenos Aires)` : 'sin registro'}.</p>
-        {details === undefined ? <RequestFeedback loading loadingText="Consultando los puntos de la ruta…" /> :
-          <Suspense fallback={<RequestFeedback loading loadingText="Cargando mapa…" />}>
+        {details && <Suspense fallback={<RequestFeedback loading loadingText="Cargando mapa…" />}>
             <GoogleMainMap startAddress={trip.pickup} destinationAddress={trip.destination}
               startRef={details?.pickup_ref} destinationRef={details?.destination_ref} />
           </Suspense>}
