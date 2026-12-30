@@ -51,3 +51,17 @@ pueden estar desactualizados. Una respuesta exitosa sin fila elimina esos
 detalles. Las respuestas abortadas de otra identidad o reserva no se
 muestran. El mapa usa las referencias confirmadas cuando existen y la
 dirección manual solamente cuando la fila válida no trae referencias.
+
+## Disponibilidad provisional durante la actualización del catálogo
+
+La primera lectura distingue carga, error y catálogo confirmado vacío. Las
+siguientes consultas (cada 90 s, al recuperar foco/visibilidad o conexión)
+conservan el último listado y filtro visibles mientras se actualizan.
+Si la consulta falla o el navegador se desconecta, el listado y el número de
+disponibles quedan identificados como última consulta, sin confirmar.
+El botón de reserva y la confirmación de un formulario ya abierto se bloquean
+hasta recibir una respuesta nueva que confirme ese conductor como disponible;
+no se pierde el borrador del formulario. Una respuesta exitosa sin conductores
+reemplaza el catálogo anterior. Reintentar hace una consulta nueva, descartando
+respuestas anteriores; las reservas existentes mantienen su consulta propia.
+El servidor sigue verificando la disponibilidad al enviar la solicitud.

@@ -44,11 +44,12 @@ interface NewTripFormProps extends TripRequestForm {
   formError: string | null;
   onClose: () => void;
   submitting: boolean;
+  submitDisabled: boolean;
 }
 
 export function NewTripForm({
   handleSubmitRequest, handleChange, onSelectPlace, passengerName, pickup, destination, phone,
-  preferredTime, formError, onClose, submitting,
+  preferredTime, formError, onClose, submitting, submitDisabled,
 }: NewTripFormProps) {
   const { library, error: placesError } = usePlacesLibrary();
   return (
@@ -128,7 +129,7 @@ export function NewTripForm({
         </button>
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || submitDisabled}
           className="ui-button ui-primary flex-1"
         >
           {submitting ? (

@@ -6,9 +6,12 @@ import { serviceErrorMessage } from '../lib/serviceError';
 import { ModalDialog } from '../shared/ui/ModalDialog';
 import { NewTripForm } from './NewTripForm';
 
-export function TripRequestDialog({ driver: selectedDriver, profile, onClose, onSubmit }: {
+export function TripRequestDialog({ driver: selectedDriver, profile, availabilityIssue, refreshingAvailability, onRetryAvailability, onClose, onSubmit }: {
   driver: Profile; profile: CustomerProfile | null; onClose: () => void;
   onSubmit: (driver: Profile, form: TripRequestForm) => Promise<void>;
+  availabilityIssue: string | null;
+  refreshingAvailability: boolean;
+  onRetryAvailability: () => void;
 }) {
   const [form, setForm] = useState({ ...initialTripForm, passengerName: profile?.full_name ?? '', phone: profile?.phone ?? '' });
   const [submitting, setSubmitting] = useState(false);
@@ -21,7 +24,7 @@ export function TripRequestDialog({ driver: selectedDriver, profile, onClose, on
   };
   const handleSubmitRequest = async (event: FormEvent) => {
     event.preventDefault();
-    if (submitting) return;
+    if (submitting || availabilityIssue) return;
     setSubmitting(true);
     setFormError(null);
     try { await onSubmit(selectedDriver, form); }
@@ -45,6 +48,10 @@ export function TripRequestDialog({ driver: selectedDriver, profile, onClose, on
               </button>
             </div>
 
+            {availabilityIssue && <div className="ui-notice m-4" data-tone="warning">
+              <p role="status">{availabilityIssue} Conservamos los datos de tu solicitud.</p>
+              <button type="button" className="ui-button mt-2" disabled={refreshingAvailability} onClick={onRetryAvailability}>Actualizar disponibilidad</button>
+            </div>}
             <NewTripForm
               handleSubmitRequest={handleSubmitRequest}
               handleChange={handleChange}
@@ -55,6 +62,7 @@ export function TripRequestDialog({ driver: selectedDriver, profile, onClose, on
               formError={formError}
               onClose={onClose}
               submitting={submitting}
+              submitDisabled={!!availabilityIssue}
             />
 
   </ModalDialog>;
