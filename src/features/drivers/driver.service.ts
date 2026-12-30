@@ -31,8 +31,8 @@ export type CustomerTripRequest = {
   preferredTime?: string;
 };
 
-export async function listAvailableDrivers(): Promise<Profile[]> {
-  const { data, error } = await clientSupaBase.rpc('list_available_drivers', {});
+export async function listAvailableDrivers(signal: AbortSignal): Promise<Profile[]> {
+  const { data, error } = await clientSupaBase.rpc('list_available_drivers', {}).abortSignal(signal);
   if (error) throw error;
   return data.map((driver) => ({
     id: driver.id,

@@ -17,7 +17,7 @@ type Identity = ReturnType<typeof useCustomerIdentity>;
 
 function CustomerWorkspace({ identity, directory }: { identity: Identity; directory: ReturnType<typeof useDriverDirectory> }) {
   const { accountType, isAuthenticated, customerId, customerProfile } = identity;
-  const { drivers, loading, listError, loadDrivers } = directory;
+  const { drivers, hasSnapshot, loading, refreshing, confirmedAvailability, listError, loadDrivers, canReserveDriver } = directory;
   const { lastRequest, reading, readError, reload, submitTrip, cancelTrip } = useCustomerReservation(
     customerId, isAuthenticated && accountType === 'customer'
   );
@@ -37,10 +37,16 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
   }, [drivers, search]);
 
   const reserve = async (driver: Profile, form: TripRequestForm) => {
+    if (!canReserveDriver(driver.owner_id)) throw new Error('No pudimos confirmar que este conductor siga disponible. Actualizá el catálogo antes de solicitar el viaje.');
     await submitTrip(driver.owner_id, driver.username ?? 'Conductor', form);
     setConfirmation('Tu solicitud fue enviada. Esperá la confirmación del conductor.');
     setSelectedDriver(null);
   };
+
+  const currentDriver = selectedDriver && drivers.find(driver => driver.owner_id === selectedDriver.owner_id);
+  const availabilityIssue = !confirmedAvailability
+    ? 'La disponibilidad del conductor todavía no está confirmada.'
+    : !currentDriver?.available ? 'El conductor ya no está disponible.' : null;
 
   return (
     <div className="ui-page passenger-shell relative min-h-screen">
@@ -109,7 +115,9 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
                 </div>
                 <div className="text-left">
                   <h2 className="ui-subtitle" id="drivers-title">Conductores</h2>
-                  <p className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">{drivers.filter(driver => driver.available).length} disponibles</p>
+                  <p className="text-base sm:text-lg font-semibold text-gray-900 dark:text-white">{hasSnapshot
+                    ? `${drivers.filter(driver => driver.available).length} disponibles${confirmedAvailability ? '' : ' (última consulta, sin confirmar)'}`
+                    : 'Disponibilidad sin confirmar'}</p>
                 </div>
               </div>
 
@@ -134,14 +142,20 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
 
           <RequestFeedback loading={loading} error={listError} onRetry={() => void loadDrivers()} loadingText="Cargando conductores…" />
 
-          {!loading && !listError && filteredDrivers.length === 0 && (
+          {hasSnapshot && !confirmedAvailability && (
+            <p role="status" className="ui-notice my-3" data-tone="warning">
+              {refreshing ? 'Actualizando disponibilidad… ' : 'No se pudo confirmar la disponibilidad actual. '}
+              Se conserva la última consulta; no se pueden solicitar viajes hasta confirmarla.
+            </p>
+          )}
+          {hasSnapshot && filteredDrivers.length === 0 && (
             <div className="ui-empty text-center">
-              <p className="text-base sm:text-lg ui-muted">{search.trim() ? "No encontramos conductores con ese criterio." : "No hay conductores para mostrar ahora."}</p>
+              <p className="text-base sm:text-lg ui-muted">{!confirmedAvailability ? 'No encontramos coincidencias en la última consulta.' : search.trim() ? 'No encontramos conductores con ese criterio.' : 'No hay conductores para mostrar ahora.'}</p>
               {search.trim() && <button type="button" className="ui-button mt-3" onClick={() => setSearch("")}>Limpiar búsqueda</button>}
             </div>
           )}
 
-          {!loading && !listError && filteredDrivers.length > 0 && (
+          {filteredDrivers.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
               {filteredDrivers.map(driver => (
                 <article
@@ -160,9 +174,9 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
                       <h3 className="break-words text-base font-semibold">{driver.displayName || driver.username}</h3>
                       <p className="text-xs sm:text-sm ui-muted flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                        <span className="truncate">{driver.available ? 'Disponible hoy' : 'No disponible'}</span>
+                        <span className="truncate">{!confirmedAvailability ? 'Disponibilidad sin confirmar' : driver.available ? 'Disponible hoy' : 'No disponible'}</span>
                         <span className={`inline-block w-2 h-2 sm:w-3 sm:h-3 rounded-full ml-1 shrink-0 ${
-                          driver.available ? 'bg-green-500' : 'bg-red-500'
+                          !confirmedAvailability ? 'bg-gray-400' : driver.available ? 'bg-green-500' : 'bg-red-500'
                         }`} />
                       </p>
                     </div>
@@ -180,12 +194,12 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
                   </div>
 
                   <button
-                    onClick={() => { setConfirmation(null); setSelectedDriver(driver); }}
-                    disabled={!driver.available || !customerId}
+                    onClick={() => { if (canReserveDriver(driver.owner_id)) { setConfirmation(null); setSelectedDriver(driver); } }}
+                    disabled={!confirmedAvailability || !driver.available || !customerId}
                     className="ui-button ui-primary mt-auto w-full"
                   >
                     <Send className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                    {driver.available ? 'Solicitar viaje' : 'No disponible'}
+                    {!confirmedAvailability ? 'Disponibilidad sin confirmar' : driver.available ? 'Solicitar viaje' : 'No disponible'}
                   </button>
                 </article>
               ))}
@@ -194,8 +208,9 @@ function CustomerWorkspace({ identity, directory }: { identity: Identity; direct
         </section>
       </main>
 
-      {selectedDriver && <TripRequestDialog driver={selectedDriver} profile={customerProfile}
-        onClose={() => setSelectedDriver(null)} onSubmit={reserve} />}
+      {selectedDriver && <TripRequestDialog driver={currentDriver || selectedDriver} profile={customerProfile}
+        availabilityIssue={availabilityIssue} onRetryAvailability={() => void loadDrivers()}
+        refreshingAvailability={refreshing} onClose={() => setSelectedDriver(null)} onSubmit={reserve} />}
     </div>
   );
 };
