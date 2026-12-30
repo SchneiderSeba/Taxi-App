@@ -31,3 +31,15 @@ la privacidad de ubicación y las pruebas del piloto.
 ## Punto 9: operación diaria
 
 Mis viajes pone primero las solicitudes por atender, luego llegadas, viajes en curso, en camino y aceptados. La tarjeta reúne origen, destino y hora antes de mostrar la acción siguiente. «Ir al historial con filtros» permite volver al perfil sin perder la búsqueda. «Ir a viajes activos» lleva el foco a esa sección. Las acciones de cancelar y marcar ausencia requieren confirmación explícita en un diálogo con teclado. No cambian las reglas de transición.
+
+## Ventana de salida de reservas programadas
+
+La tarjeta de una reserva aceptada muestra la hora de Buenos Aires y una
+cuenta regresiva hasta que falten exactamente 60 minutos. Mientras la
+ventana no esté abierta deshabilita «En camino», pero deja disponible la
+cancelación. Al alcanzar la hora, sin recargar la página, habilita la acción;
+al recuperar foco o visibilidad recalcula el tiempo absoluto. No se aplica
+a viajes sin horario programado ni interpreta textos históricos como fechas.
+La fecha UTC/offset del servidor establece el límite (independiente de la
+zona local del dispositivo) y el RPC continúa siendo la autoridad de la
+transición incluso ante un reloj desincronizado.

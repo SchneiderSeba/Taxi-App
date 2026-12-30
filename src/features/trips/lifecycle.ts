@@ -38,6 +38,23 @@ const driverProgression: Partial<Record<TripStatus, { next: TripStatus; action: 
 export function driverNextAction(status: TripStatus) {
   return driverProgression[status];
 }
+// Mirrors the server's advance_driver_trip rule: scheduled_at is an
+// absolute timestamp and en_route is permitted exactly 60 minutes before it.
+export function departureWaitMs(scheduledAt: string | undefined, now = Date.now()): number | null {
+  if (!scheduledAt) return 0;
+  const time = Date.parse(scheduledAt);
+  return Number.isFinite(time) ? Math.max(0, time - 3_600_000 - now) : null;
+}
+
+export function formatDepartureWait(remainingMs: number): string {
+  const seconds = Math.ceil(remainingMs / 1000);
+  const days = Math.floor(seconds / 86_400);
+  const hours = Math.floor(seconds % 86_400 / 3600);
+  const minutes = Math.floor(seconds % 3600 / 60);
+  const rest = seconds % 60;
+  return [days && `${days} d`, (days || hours) && `${hours} h`, (days || hours || minutes) && `${minutes} min`, `${rest} s`].filter(Boolean).join(' ');
+}
+
 export function passengerCanCancel(status: TripStatus) {
   return status === 'requested' || status === 'accepted';
 }
