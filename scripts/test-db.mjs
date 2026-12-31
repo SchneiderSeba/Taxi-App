@@ -27,6 +27,7 @@ try {
   await run('tests/trip-model.sql');
   await run('tests/expense-read-models.sql');
   await run('tests/fuel-expense-idempotency.sql');
+  await run('tests/myadmin-telemetry.sql');
 } finally {
   await db.close();
 }

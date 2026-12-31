@@ -17,3 +17,7 @@ Al instalar en staging, aplicar migraciones, desplegar las dos funciones, activa
 
 Fuente: [notificaciones de Checkout Pro](https://www.mercadopago.com.ar/developers/en/docs/checkout-pro-preferences/payment-notifications).
 Prueba local de funciones puras: `deno test supabase/functions/_shared/payments_test.ts`.
+
+## MyAdmin Cloud (opcional, separado de pagos)
+
+[Edge Function y configuración de telemetría](myadmin-telemetry/README.md). Sólo agregados operativos autenticados, desactivada por defecto, sin cambios de checkout ni webhook.
