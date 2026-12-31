@@ -6,3 +6,7 @@ verify_jwt = false
 
 [functions.mp-webhook]
 verify_jwt = false
+
+# MyAdmin Cloud uses a dedicated read capability, not a Supabase user JWT.
+[functions.myadmin-telemetry]
+verify_jwt = false
